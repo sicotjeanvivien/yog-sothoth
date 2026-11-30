@@ -32,6 +32,22 @@ export type Release = {
 /** Newest first — the order the page renders. */
 export const RELEASES: readonly Release[] = [
   {
+    version: "v0.13.1",
+    date: "2026-11-30",
+    summary: "An advisory on a Solana SDK dependency is accepted: it does not apply to how the services are built.",
+    sections: [
+      {
+        kind: "fixes",
+        items: [
+          {
+            text: "curve25519-dalek, a cryptography library pulled by the Solana SDK, has an advisory (RUSTSEC-2026-0620) on a backend we never compile: it is accepted, nothing changes.",
+            technical: true,
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "v0.13.0",
     date: "2026-11-27",
     summary: "The DAMM v2 page shows how much of its liquidity is locked and what unlocks next, and a token can no longer pass for another under a disguised symbol.",
