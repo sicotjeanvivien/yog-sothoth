@@ -50,4 +50,20 @@ ignore = [
   # without `humantime` (`cargo tree -i humantime --workspace
   # --target all` prints nothing).
   "RUSTSEC-2026-0542",
+
+  # ─────────────────────────────────────────────────────────────────
+  # RUSTSEC-2026-0620 — `curve25519-dalek 4.1.3`, wrong scalar
+  # multiplication in its AVX-512 backend
+  #
+  # Status: ACCEPTED while we build on stable.
+  #
+  # In 4.1.3 that backend only exists on a nightly compiler: we build
+  # with the stable of `rust-toolchain.toml` and of the `rust:` image
+  # in `docker/backend.Dockerfile`. Pulled by the Solana SDK; fixed in
+  # 5.1.0 only.
+  #
+  # Remove this entry the day Dependabot brings a lockfile without
+  # `curve25519-dalek 4.x` (`cargo tree -i curve25519-dalek@4
+  # --workspace --target all` prints nothing).
+  "RUSTSEC-2026-0620",
 ]
