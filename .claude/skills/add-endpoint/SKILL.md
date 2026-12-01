@@ -109,7 +109,8 @@ If the query already exists, skip to Step 3.
 
 - **Pagination** — collection endpoints use opaque base64 cursor pagination via `Page<T>`
   and a domain cursor type. Default `limit = 50`, hard cap `200`. Cursor wire format:
-  `crates/api/src/http/cursor.rs`.
+  `crates/api/src/http/cursor/`, one file per list — a new list takes its own file there,
+  and its arm in `encode_cursor` (`cursor.rs`).
 - **Errors** — RFC 9457 Problem Details (`application/problem+json`). 500s correlate via the
   `x-request-id` header.
 - **Pubkeys** — base58 strings in/out (matching `Pubkey::Display`).

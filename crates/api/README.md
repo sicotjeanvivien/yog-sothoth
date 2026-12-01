@@ -60,7 +60,12 @@ api/src/
 │   ├── dto/response/      ← wire shapes, decoupled from the domain
 │   ├── dto/schema.rs      ← the wire forms the contract names (UnsignedDecimal, Count…)
 │   ├── tests/contract.rs  ← test-only: the OpenAPI document, as committed in openapi.json
-│   ├── cursor.rs          ← base64/JSON cursor codec
+│   ├── cursor.rs          ← the base64/JSON codec, and encode_cursor dispatching each
+│   │                        Cursor to its list
+│   ├── cursor/            ← one file per list, named after the core cursor it carries
+│   │                        (pool.rs, event.rs for the nine on-chain collections…):
+│   │                        its wire format, its encoding, its decoder; live.rs, the
+│   │                        position of a live connection
 │   ├── middleware.rs      ← CORS, security headers, request-id tracing
 │   │                        (middleware/tracing.rs), capacity bounds
 │   │                        (middleware/capacity.rs), every
@@ -73,9 +78,9 @@ api/src/
 └── main.rs
 ```
 
-Services compose repository reads with cursor encoding and response DTO
-mapping; handlers are pure async functions taking axum extractors and
-returning `Result<Json<T>, ApiError>`. `AppState` holds the services and the
+Services compose repository reads and return domain types; handlers map them onto
+response DTOs, whose pages encode the cursors (`http/cursor/`); handlers are pure
+async functions taking axum extractors and returning `Result<Json<T>, ApiError>`. `AppState` holds the services and the
 few runtime handles the router and the handlers read (live signals' broadcast, live
 and work slots, health probe, stop token) — `Clone` is cheap. The services take repositories as
 `Arc<dyn Trait>`, so a service test swaps a `Pg*` repository for a mock from
