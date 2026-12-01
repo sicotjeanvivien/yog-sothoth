@@ -138,7 +138,7 @@ with no wildcard arm, so adding a variant breaks the build there.
   reads `SignalsParams`. `pub(super)` is for what only its folder and that
   folder's tests use, `pub(in crate::http::dto::response)` for a part other
   responses reach, `pub(crate)` for what the handlers see. A part an enum variant
-  carries takes the reach of that enum, `pub(in crate::http::dto::response::<resource>)`.
+  carries takes the reach of that enum.
 - **Conversions** live with the type they build, and a behaviour two DTOs
   share is written once, in their common parent: `logo_uri` in `token.rs`,
   `parse_address` in `request.rs`.
@@ -165,7 +165,8 @@ with no wildcard arm, so adding a variant breaks the build there.
 - Types that drop their resource's prefix: `TokenActivityResponse` and
   `TokenActivityPageResponse` (`swaps/`).
 - Parts whose type drops its owner's prefix: `ChecksReportResponse` and
-  `ComponentStatusResponse` (`readiness/`), `MeteoraDammV2PropertiesResponse` (`pool_detail/`).
+  `ComponentStatusResponse` (`readiness/`), `MeteoraDammV2PropertiesResponse` (`pool_detail/`);
+  the parts of the DAMM v2 blocks, named `MeteoraDammV2…` without their owner's prefix.
 - `*Param` enums not named like the parameter a client writes: `RotationRunSortParam`
   (`sort`), `AnnouncementStatusParam` (`status`), `PageDirectionParam` (`dir`),
   `PagePositionParam` (`position`), `DayWindowParam`, `WeekWindowParam` and
