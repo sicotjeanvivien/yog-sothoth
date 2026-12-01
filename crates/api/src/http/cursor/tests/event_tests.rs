@@ -24,6 +24,14 @@ fn event_cursor_round_trip() {
     for (wrapped, collection) in [
         (Cursor::SwapEvent(boxed()), EventCollection::Swaps),
         (
+            Cursor::LiquidityChangeEvent(boxed()),
+            EventCollection::LiquidityChanges,
+        ),
+        (
+            Cursor::PoolCreationEvent(boxed()),
+            EventCollection::PoolCreations,
+        ),
+        (
             Cursor::PositionChangeEvent(boxed()),
             EventCollection::PositionChanges,
         ),
