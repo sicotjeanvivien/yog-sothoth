@@ -10,42 +10,46 @@ use yog_core::domain::Protocol;
 
 use crate::http::error::ApiError;
 
-mod get_token;
-mod list_announcements;
+mod announcements;
+mod liquidity_moves;
 mod list_events;
-mod list_liquidity_moves;
-mod list_pools;
-mod list_protocols;
-mod list_rotation_runs;
-mod list_signals;
-mod list_token_activity;
-mod list_token_prices;
-mod list_token_tvl;
-mod list_tokens;
-mod list_vesting_unlocks;
 mod live;
+mod measure_window_param;
+mod measure_window_params;
 mod no_query;
+mod pool_discoveries;
+mod pools;
+mod protocols;
+mod rotation_runs;
+mod series_params;
+mod signals;
+mod swaps;
+mod tokens;
+mod tvl;
+mod vesting_unlocks;
 mod window_param;
 
-pub(crate) use get_token::GetTokenRequest;
-pub(crate) use list_announcements::{AnnouncementsParams, ListAnnouncementsRequest};
+pub(crate) use announcements::{AnnouncementsParams, ListAnnouncementsRequest};
+pub(crate) use liquidity_moves::{LiquidityMovesParams, ListLiquidityMovesRequest};
 pub(crate) use list_events::{EventsParams, ListEventsRequest};
-pub(crate) use list_liquidity_moves::{LiquidityMovesParams, ListLiquidityMovesRequest};
-pub(crate) use list_pools::{ListPoolsRequest, PoolsParams};
-pub(crate) use list_protocols::{ListProtocolsRequest, ProtocolsParams};
-pub(crate) use list_rotation_runs::{ListRotationRunsRequest, RotationRunsParams};
-pub(crate) use list_signals::{ListSignalsRequest, SignalsParams};
-pub(crate) use list_token_activity::{ListTokenActivityRequest, TokenActivityParams};
-pub(crate) use list_token_prices::{ListTokenPricesRequest, TokenPricesParams};
-pub(crate) use list_token_tvl::{ListTokenTvlRequest, TokenTvlParams};
-pub(crate) use list_tokens::{ListTokensRequest, TokensParams};
-pub(crate) use list_vesting_unlocks::{ListVestingUnlocksRequest, VestingUnlocksParams};
 pub(crate) use live::{LiveParams, LiveRequest, LiveTopic};
+pub(crate) use measure_window_params::MeasureWindowParams;
 pub(crate) use no_query::NoQuery;
-pub(crate) use window_param::{
-    DayWindowParam, MeasureActivityParams, MeasureWindowParams, ReadingSeriesParams, SeriesParams,
-    WeekWindowParam, WindowParams,
+pub(crate) use pool_discoveries::WindowParams;
+pub(crate) use pools::{ListPoolsRequest, PoolsParams};
+pub(crate) use protocols::{ListProtocolsRequest, ProtocolsParams};
+pub(crate) use rotation_runs::{ListRotationRunsRequest, RotationRunsParams};
+pub(crate) use series_params::SeriesParams;
+pub(crate) use signals::{ListSignalsRequest, SignalsParams};
+pub(crate) use swaps::{
+    DayWindowParam, ListTokenActivityRequest, MeasureActivityParams, TokenActivityParams,
+    WeekWindowParam,
 };
+pub(crate) use tokens::{
+    GetTokenRequest, ListTokenPricesRequest, ListTokensRequest, TokenPricesParams, TokensParams,
+};
+pub(crate) use tvl::{ListTokenTvlRequest, ReadingSeriesParams, TokenTvlParams};
+pub(crate) use vesting_unlocks::{ListVestingUnlocksRequest, VestingUnlocksParams};
 
 const DEFAULT_LIMIT: i64 = 50;
 pub(crate) const MAX_LIMIT: i64 = 200;

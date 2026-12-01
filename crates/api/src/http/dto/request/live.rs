@@ -1,63 +1,14 @@
 //! Request DTO for `/api/live` and `/api/live/<entities>/{id}`: the topics of one connection.
 
-use serde::Deserialize;
-use utoipa::IntoParams;
+mod live_params;
+mod live_topic;
+
 use yog_core::domain::Protocol;
 
 use crate::http::error::ApiError;
 
-/// A collection the live stream carries: its name on the wire is its topic and its event.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum LiveTopic {
-    Signals,
-    LiquidityChanges,
-    PoolCreations,
-    PositionChanges,
-    PositionFeeClaims,
-    ProtocolFeeClaims,
-    RewardClaims,
-    RewardChanges,
-    PoolChanges,
-}
-
-impl LiveTopic {
-    /// ⚠️ `swaps` is not one of them: dozens a second would drown both the page and the API.
-    const SERVED: [Self; 9] = [
-        Self::Signals,
-        Self::LiquidityChanges,
-        Self::PoolCreations,
-        Self::PositionChanges,
-        Self::PositionFeeClaims,
-        Self::ProtocolFeeClaims,
-        Self::RewardClaims,
-        Self::RewardChanges,
-        Self::PoolChanges,
-    ];
-
-    pub(crate) fn name(self) -> &'static str {
-        match self {
-            Self::Signals => "signals",
-            Self::LiquidityChanges => "liquidity-changes",
-            Self::PoolCreations => "pool-creations",
-            Self::PositionChanges => "position-changes",
-            Self::PositionFeeClaims => "position-fee-claims",
-            Self::ProtocolFeeClaims => "protocol-fee-claims",
-            Self::RewardClaims => "reward-claims",
-            Self::RewardChanges => "reward-changes",
-            Self::PoolChanges => "pool-changes",
-        }
-    }
-}
-
-/// The query of a live connection.
-#[derive(Debug, Deserialize, IntoParams)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct LiveParams {
-    /// The collections to receive, comma-separated: `signals` and the on-chain event
-    /// collections but `swaps` (`liquidity-changes`, `pool-creations`…).
-    #[param(min_length = 1, example = "signals,liquidity-changes")]
-    pub(super) topics: String,
-}
+pub(crate) use live_params::LiveParams;
+pub(crate) use live_topic::LiveTopic;
 
 /// One connection's topics, each once, and the entity it is restricted to.
 #[derive(Debug)]

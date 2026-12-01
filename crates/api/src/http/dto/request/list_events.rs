@@ -1,30 +1,19 @@
 //! Request DTO for the on-chain event collections, at the root, under a protocol and under a
 //! pool.
 
+mod events_params;
+mod events_window;
+
 use chrono::{TimeDelta, Utc};
-use serde::Deserialize;
-use utoipa::IntoParams;
 use yog_core::domain::{EventCursor, EventScope, Window};
 
-use super::window_param::{EventsWindow, WindowParam};
 use crate::http::{
     cursor::{EventCollection, decode_event_cursor},
     error::ApiError,
 };
 
-/// A window, ending at the first page, and forward-only cursor pagination.
-#[derive(Debug, Deserialize, IntoParams)]
-#[serde(deny_unknown_fields, bound = "W: EventsWindow")]
-pub(crate) struct EventsParams<W: EventsWindow = WindowParam> {
-    #[serde(default)]
-    #[param(inline)]
-    window: W,
-    #[param(min_length = 1)]
-    cursor: Option<String>,
-    #[serde(default = "super::default_limit")]
-    #[param(value_type = u8, minimum = 1, maximum = 200)]
-    limit: i64,
-}
+pub(crate) use events_params::EventsParams;
+pub(super) use events_window::EventsWindow;
 
 /// How long past its widest window a cursor's start stays accepted, for pages read slowly.
 const CURSOR_WINDOW_MARGIN: TimeDelta = TimeDelta::hours(1);
