@@ -1000,17 +1000,6 @@ export const zLiquidityTurnoverResponse = z.object({
 
 export type LiquidityTurnoverResponse = z.infer<typeof zLiquidityTurnoverResponse>;
 
-export const zMeteoraDammV2PropertiesResponse = z.object({
-    baseFeeKind: z.string().nullable(),
-    currentFeeBps: zUnsignedDecimal.nullable(),
-    feeSchedulerExpired: z.boolean().nullable(),
-    hasDynamicFee: z.boolean().nullable(),
-    protocolFeePercent: z.int().gte(0).lte(100).nullable(),
-    referralFeePercent: z.int().gte(0).lte(100).nullable()
-});
-
-export type MeteoraDammV2PropertiesResponse = z.infer<typeof zMeteoraDammV2PropertiesResponse>;
-
 export const zPageResponseSignalResponse = z.object({
     isFirst: z.boolean(),
     isLast: z.boolean(),
@@ -1048,6 +1037,17 @@ export const zPageResponseTokenPriceResponse = z.object({
 });
 
 export type PageResponseTokenPriceResponse = z.infer<typeof zPageResponseTokenPriceResponse>;
+
+export const zPoolDetailMeteoraDammV2PropertiesResponse = z.object({
+    baseFeeKind: z.string().nullable(),
+    currentFeeBps: zUnsignedDecimal.nullable(),
+    feeSchedulerExpired: z.boolean().nullable(),
+    hasDynamicFee: z.boolean().nullable(),
+    protocolFeePercent: z.int().gte(0).lte(100).nullable(),
+    referralFeePercent: z.int().gte(0).lte(100).nullable()
+});
+
+export type PoolDetailMeteoraDammV2PropertiesResponse = z.infer<typeof zPoolDetailMeteoraDammV2PropertiesResponse>;
 
 export const zPoolStateResponse = z.object({
     lastEventAt: z.iso.datetime({ offset: true }),
@@ -1095,7 +1095,7 @@ export const zPoolResponse = z.object({
 export type PoolResponse = z.infer<typeof zPoolResponse>;
 
 export const zPoolDetailResponse = zPoolResponse.and(z.object({
-    meteoraDammV2: zMeteoraDammV2PropertiesResponse.optional()
+    meteoraDammV2: zPoolDetailMeteoraDammV2PropertiesResponse.optional()
 }));
 
 export type PoolDetailResponse = z.infer<typeof zPoolDetailResponse>;

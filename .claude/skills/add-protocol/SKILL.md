@@ -42,7 +42,7 @@ table is right: add the row here.
 | `EventPersistor::persist` | `crates/indexer/src/application/services/event_persistor.rs` |
 | `init_event_persistor` | `crates/indexer/src/bootstrap/daemon/init.rs` |
 | `pool_account_resolvers` vec | `crates/context/src/bootstrap/daemon.rs` |
-| `From<domain::Protocol>` for `ProtocolResponse` | `crates/api/src/http/dto/response/protocol.rs` |
+| `From<domain::Protocol>` for `ProtocolResponse` | `crates/api/src/http/dto/response/protocols/protocol_response.rs` |
 | `formatProtocolLabel` | `web/src/lib/format/format-protocol.ts` |
 
 ## Step 1 — `core`
@@ -111,7 +111,7 @@ Rules: *4. In `context`*.
 Rules: *5. In `api` (when read access is needed)*; each route: *Adding a new API endpoint*.
 
 - `crates/api/src/application/services/` — a service, if any.
-- `crates/api/src/http/dto/response/protocol.rs` — its row of the table, then the contract
+- `crates/api/src/http/dto/response/protocols/protocol_response.rs` — its row of the table, then the contract
   (*Commands*).
 
 ## Step 6 — `signals` and `web`

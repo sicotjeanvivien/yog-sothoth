@@ -6,7 +6,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::{ClaimTotals, Protocol};
 
-use super::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::{Count, UnsignedDecimal};
 
 /// The sum skips the claims not valued; `owners` is distinct over the window.

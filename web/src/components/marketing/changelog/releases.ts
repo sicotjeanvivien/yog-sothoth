@@ -51,6 +51,10 @@ export const RELEASES: readonly Release[] = [
             text: "The API's responses of the on-chain collections hold one file or folder per resource; their wire format is unchanged.",
             technical: true,
           },
+          {
+            text: "The API's other responses hold one file or folder per resource; the schema MeteoraDammV2PropertiesResponse is renamed PoolDetailMeteoraDammV2PropertiesResponse, the JSON on the wire is unchanged.",
+            technical: true,
+          },
         ],
       },
     ],

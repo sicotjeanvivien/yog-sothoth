@@ -7,7 +7,7 @@ use utoipa::ToSchema;
 use yog_core::domain::ProtocolTvl;
 
 use super::meteora_damm_v2::{ProtocolTvlMeteoraDammV2Response, meteora_damm_v2_of};
-use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::{Count, UnsignedDecimal};
 
 /// A protocol's TVL at `at`, the close of the hour it was last measured in.

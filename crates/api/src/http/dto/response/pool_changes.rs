@@ -8,9 +8,9 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::PoolChangeEvent;
 
-use super::protocol::ProtocolResponse;
-use super::token::EmbeddedTokenResponse;
 use crate::application::Paired;
+use crate::http::dto::response::protocols::ProtocolResponse;
+use crate::http::dto::response::tokens::EmbeddedTokenResponse;
 use crate::http::dto::schema::Count;
 
 use meteora_damm_v2_response::PoolChangeEventMeteoraDammV2Response;

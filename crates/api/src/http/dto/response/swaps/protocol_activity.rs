@@ -7,7 +7,7 @@ use yog_core::domain::ProtocolSwapActivity;
 use super::activity::{
     SwapActivityMeteoraDammV2Response, SwapActivityResponse, meteora_damm_v2_of,
 };
-use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::Count;
 
 #[derive(Debug, Serialize, ToSchema)]

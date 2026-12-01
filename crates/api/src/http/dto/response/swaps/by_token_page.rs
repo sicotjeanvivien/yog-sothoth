@@ -7,9 +7,8 @@ use yog_core::domain::{TokenActivity, Window};
 use super::by_token::TokenActivityResponse;
 use crate::application::{Measured, PeriodBounds};
 use crate::http::cursor::encode_cursor_opt;
-use crate::http::dto::response::window::{
-    CoverageUnitResponse, WindowPeriodResponse, WindowResponse,
-};
+use crate::http::dto::response::coverage_unit::CoverageUnitResponse;
+use crate::http::dto::response::windows::{WindowPeriodResponse, WindowResponse};
 use crate::http::error::ApiError;
 
 /// The window envelope over a forward-only page: `prevCursor` is always `null`.

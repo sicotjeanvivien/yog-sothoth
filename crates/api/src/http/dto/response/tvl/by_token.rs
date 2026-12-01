@@ -5,7 +5,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::TokenTvl;
 
-use crate::http::dto::response::token::EmbeddedTokenResponse;
+use crate::http::dto::response::tokens::EmbeddedTokenResponse;
 use crate::http::dto::schema::{Count, UnsignedDecimal};
 
 #[derive(Debug, Serialize, ToSchema)]

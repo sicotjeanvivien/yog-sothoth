@@ -10,7 +10,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::SwapEvent;
 
-use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::{Count, U128String};
 
 use direction_response::SwapEventDirectionResponse;

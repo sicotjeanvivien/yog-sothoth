@@ -19,7 +19,7 @@ const ALLOWED: &[(&str, usize, &str)] = &[
         "sqlx owns the pool — the URL is the argument of `Database::connect_with`",
     ),
     (
-        "crates/api/src/http/dto/response/ticket.rs",
+        "crates/api/src/http/dto/response/auth.rs",
         1,
         "the ticket's only consumer is its client — the body of `POST /api/auth/tickets` \
          is the one place it is handed over, once; the registry keeps its hash alone",

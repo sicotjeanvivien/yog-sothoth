@@ -7,7 +7,8 @@ use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
 use crate::http::{
     AppState,
     dto::response::{
-        ChecksReportResponse, ComponentStatusResponse, ReadinessResponse, ReadinessStatusResponse,
+        ReadinessChecksReportResponse, ReadinessComponentStatusResponse, ReadinessResponse,
+        ReadinessStatusResponse,
     },
 };
 
@@ -26,11 +27,11 @@ pub(crate) async fn readyz(State(state): State<AppState>) -> impl IntoResponse {
         } else {
             ReadinessStatusResponse::Unhealthy
         },
-        checks: ChecksReportResponse {
+        checks: ReadinessChecksReportResponse {
             db: if db_ok {
-                ComponentStatusResponse::Up
+                ReadinessComponentStatusResponse::Up
             } else {
-                ComponentStatusResponse::Down
+                ReadinessComponentStatusResponse::Down
             },
         },
     };

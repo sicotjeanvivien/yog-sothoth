@@ -53,7 +53,9 @@ pub(crate) use reward_change_event_service::RewardChangeEventService;
 pub(crate) use reward_claim_event_service::RewardClaimEventService;
 pub(crate) use rotation_run_service::{RotationRunService, RotationRunsError};
 pub(crate) use signal_service::{SignalListParams, SignalService};
-pub(crate) use swap_activity_service::{SwapActivityService, SwapTotals, TokenActivityRead};
+pub(crate) use swap_activity_service::{
+    PreviousVolume, SwapActivityService, SwapTotals, TokenActivityRead,
+};
 pub(crate) use swap_event_service::SwapEventService;
 pub(crate) use token_service::{TokenAggregate, TokenService};
 pub(crate) use token_tvl_service::{TokenTvlRead, TokenTvlService};
