@@ -5,7 +5,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::PoolSwapBucket;
 
-use super::swap_activity::{
+use super::activity::{
     SwapActivityMeteoraDammV2Response, SwapActivityResponse, meteora_damm_v2_of,
 };
 
@@ -31,5 +31,5 @@ impl From<PoolSwapBucket> for PoolSwapBucketResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/pool_swap_bucket_tests.rs"]
+#[path = "tests/pool_bucket_tests.rs"]
 mod tests;

@@ -4,10 +4,10 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::ProtocolSwapActivity;
 
-use super::protocol::ProtocolResponse;
-use super::swap_activity::{
+use super::activity::{
     SwapActivityMeteoraDammV2Response, SwapActivityResponse, meteora_damm_v2_of,
 };
+use crate::http::dto::response::protocol::ProtocolResponse;
 use crate::http::dto::schema::Count;
 
 #[derive(Debug, Serialize, ToSchema)]

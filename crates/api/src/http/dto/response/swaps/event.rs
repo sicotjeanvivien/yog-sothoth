@@ -10,7 +10,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::SwapEvent;
 
-use super::protocol::ProtocolResponse;
+use crate::http::dto::response::protocol::ProtocolResponse;
 use crate::http::dto::schema::{Count, U128String};
 
 use direction_response::SwapEventDirectionResponse;
@@ -65,5 +65,5 @@ impl From<SwapEvent> for SwapEventResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/swap_event_tests.rs"]
+#[path = "tests/event_tests.rs"]
 mod tests;

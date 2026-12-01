@@ -5,10 +5,10 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::{ProtocolBucket, SwapActivity};
 
-use super::protocol::ProtocolResponse;
-use super::swap_activity::{
+use super::activity::{
     SwapActivityMeteoraDammV2Response, SwapActivityResponse, meteora_damm_v2_of,
 };
+use crate::http::dto::response::protocol::ProtocolResponse;
 
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
