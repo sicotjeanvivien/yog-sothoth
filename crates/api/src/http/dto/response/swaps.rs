@@ -10,7 +10,7 @@ mod pool_bucket;
 mod protocol_activity;
 mod protocol_activity_bucket;
 
-pub(crate) use activity::SwapActivityResponse;
+pub(in crate::http::dto::response) use activity::SwapActivityResponse;
 pub(crate) use by_token_page::TokenActivityPageResponse;
 pub(crate) use event::SwapEventResponse;
 pub(crate) use pool_activity::PoolSwapActivityResponse;

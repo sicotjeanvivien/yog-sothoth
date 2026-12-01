@@ -10,11 +10,11 @@ use yog_core::domain::SwapActivity;
 
 use crate::http::dto::schema::{Count, UnsignedDecimal};
 
-pub(crate) use meteora_damm_v2_response::{SwapActivityMeteoraDammV2Response, meteora_damm_v2_of};
+pub(super) use meteora_damm_v2_response::{SwapActivityMeteoraDammV2Response, meteora_damm_v2_of};
 
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct SwapActivityResponse {
+pub(in crate::http::dto::response) struct SwapActivityResponse {
     #[schema(value_type = Count)]
     swaps: i64,
     #[schema(value_type = Option<UnsignedDecimal>)]

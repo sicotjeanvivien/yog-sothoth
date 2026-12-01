@@ -48,7 +48,7 @@ export const RELEASES: readonly Release[] = [
             technical: true,
           },
           {
-            text: "The API's responses of the on-chain collections hold one folder per resource; their wire format is unchanged.",
+            text: "The API's responses of the on-chain collections hold one file or folder per resource; their wire format is unchanged.",
             technical: true,
           },
         ],

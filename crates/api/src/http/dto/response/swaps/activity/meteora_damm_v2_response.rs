@@ -9,7 +9,7 @@ use crate::http::dto::schema::UnsignedDecimal;
 /// the pool, which sum to `lpFeesUsd`; each `null` where not measured.
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct SwapActivityMeteoraDammV2Response {
+pub(in crate::http::dto::response::swaps) struct SwapActivityMeteoraDammV2Response {
     #[schema(value_type = Option<UnsignedDecimal>)]
     claiming_fees_usd: Option<Decimal>,
     #[schema(value_type = Option<UnsignedDecimal>)]
@@ -26,7 +26,7 @@ impl From<MeteoraDammV2LpFeeSplit> for SwapActivityMeteoraDammV2Response {
 }
 
 /// The DAMM v2 block of a row whose protocol part is DAMM v2's.
-pub(crate) fn meteora_damm_v2_of(
+pub(in crate::http::dto::response::swaps) fn meteora_damm_v2_of(
     part: Option<SwapActivityPart>,
 ) -> Option<SwapActivityMeteoraDammV2Response> {
     // ⚠️ An irrefutable pattern: another variant fails the build here instead of reading `null`.

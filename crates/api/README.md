@@ -137,7 +137,8 @@ with no wildcard arm, so adding a variant breaks the build there.
   build `PageResponse` and the readiness types, `ListSignalsRequest::parse`
   reads `SignalsParams`. `pub(super)` is for what only its folder and that
   folder's tests use, `pub(in crate::http::dto::response)` for a part other
-  responses reach, `pub(crate)` for what the handlers see.
+  responses reach, `pub(crate)` for what the handlers see. A part an enum variant
+  carries takes the reach of that enum, `pub(in crate::http::dto::response::<resource>)`.
 - **Conversions** live with the type they build, and a behaviour two DTOs
   share is written once, in their common parent: `logo_uri` in `token.rs`,
   `parse_address` in `request.rs`.
@@ -161,6 +162,8 @@ with no wildcard arm, so adding a variant breaks the build there.
 - `response/window.rs`, 23 types, from `WindowResponse` to `LiquidityTurnoverTotalsResponse`.
 - `response/liquidity_move.rs`, four types; `protocol_catalog.rs`,
   `protocol_rotation_run_totals.rs`, `tvl/change.rs`, two each.
+- Types that drop their resource's prefix: `TokenActivityResponse` and
+  `TokenActivityPageResponse` (`swaps/`).
 - Parts whose type drops its owner's prefix: `ChecksReportResponse` and
   `ComponentStatusResponse` (`readiness/`), `MeteoraDammV2PropertiesResponse` (`pool_detail/`).
 - `*Param` enums not named like the parameter a client writes: `RotationRunSortParam`

@@ -10,7 +10,7 @@ use crate::http::dto::schema::{Count, UnsignedDecimal};
 /// `poolHoursValued` of `poolHours` is the volume's coverage.
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct TokenActivityResponse {
+pub(super) struct TokenActivityResponse {
     token: EmbeddedTokenResponse,
     #[schema(value_type = UnsignedDecimal)]
     volume_usd: Decimal,
