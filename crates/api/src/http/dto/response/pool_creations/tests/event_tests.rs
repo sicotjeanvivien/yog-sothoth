@@ -92,6 +92,34 @@ fn a_creation_serves_its_fees_named_by_their_mode() {
     );
 }
 
+/// Mutation: `maxLimiterDuration` and `maxFeeBps`, both `u32`, swapped where the rate limiter is
+/// built, or another field served under a neighbour's name.
+#[test]
+fn a_rate_limiter_creation_serves_each_field_under_its_name() {
+    let raw = [
+        10_000_000u64.to_le_bytes().as_slice(),
+        &10u16.to_le_bytes(),
+        &300u32.to_le_bytes(),
+        &5_000u32.to_le_bytes(),
+        &1_000_000_000u64.to_le_bytes(),
+        &[2],
+        &500u16.to_le_bytes(),
+        &[0, 0],
+    ]
+    .concat();
+    assert_eq!(
+        fees(raw),
+        Some(json!({
+            "baseFee": {
+                "mode": "rate_limiter", "cliffFeeNumerator": "10000000", "feeIncrementBps": 10,
+                "maxLimiterDuration": 300, "maxFeeBps": 5000, "referenceAmount": "1000000000"
+            },
+            "compoundingFeeBps": 500,
+            "dynamicFee": {"state": "off"}
+        }))
+    );
+}
+
 /// Mutation: a blob that does not decode served as anything but `null`, the key omitted included.
 #[test]
 fn a_creation_whose_fees_do_not_decode_serves_null() {
