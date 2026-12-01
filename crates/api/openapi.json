@@ -954,71 +954,6 @@
         ],
         "type": "object"
       },
-      "MeteoraDammV2PropertiesResponse": {
-        "description": "DAMM v2-only pool properties (baseline §8's satellite table).",
-        "properties": {
-          "baseFeeKind": {
-            "description": "How the base fee behaves over time, from the on-chain account. `None`\nwhile the pool is unresolved, or for a `BaseFeeMode` this crate does not map.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "currentFeeBps": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/UnsignedDecimal",
-                "description": "The base fee in force right now, in bps; `feeBps` is the genesis tier, the\ntop of a decaying curve. `None` without a time scheduler (constant fee,\nmarket-cap scheduler, rate limiter), for an unresolved or slot-activated pool."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "feeSchedulerExpired": {
-            "description": "Whether the decay has finished — `currentFeeBps` will not move again.\n`None` under the same conditions as `currentFeeBps`.\n⚠️ A zero `period_frequency` stays at its cliff while reporting finished;\ncp-amm's `validate` makes it unreachable on chain.",
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "hasDynamicFee": {
-            "description": "Whether a volatility-based dynamic fee sits on top of the base fee.",
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "protocolFeePercent": {
-            "description": "Fee-split percents (0..=100) from the on-chain pool account: Meteora's\ncut and a referrer's cut of the trading fee.",
-            "format": "u-int8",
-            "maximum": 100,
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "referralFeePercent": {
-            "format": "u-int8",
-            "maximum": 100,
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "baseFeeKind",
-          "currentFeeBps",
-          "feeSchedulerExpired",
-          "hasDynamicFee",
-          "protocolFeePercent",
-          "referralFeePercent"
-        ],
-        "type": "object"
-      },
       "MeteoraDammV2RateLimiterResponse": {
         "description": "A fee that rises with the size of a swap.",
         "properties": {
@@ -3111,6 +3046,71 @@
         ],
         "type": "object"
       },
+      "PoolDetailMeteoraDammV2PropertiesResponse": {
+        "description": "DAMM v2-only pool properties (baseline §8's satellite table).",
+        "properties": {
+          "baseFeeKind": {
+            "description": "How the base fee behaves over time, from the on-chain account. `None`\nwhile the pool is unresolved, or for a `BaseFeeMode` this crate does not map.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currentFeeBps": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UnsignedDecimal",
+                "description": "The base fee in force right now, in bps; `feeBps` is the genesis tier, the\ntop of a decaying curve. `None` without a time scheduler (constant fee,\nmarket-cap scheduler, rate limiter), for an unresolved or slot-activated pool."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feeSchedulerExpired": {
+            "description": "Whether the decay has finished — `currentFeeBps` will not move again.\n`None` under the same conditions as `currentFeeBps`.\n⚠️ A zero `period_frequency` stays at its cliff while reporting finished;\ncp-amm's `validate` makes it unreachable on chain.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "hasDynamicFee": {
+            "description": "Whether a volatility-based dynamic fee sits on top of the base fee.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "protocolFeePercent": {
+            "description": "Fee-split percents (0..=100) from the on-chain pool account: Meteora's\ncut and a referrer's cut of the trading fee.",
+            "format": "u-int8",
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "referralFeePercent": {
+            "format": "u-int8",
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "baseFeeKind",
+          "currentFeeBps",
+          "feeSchedulerExpired",
+          "hasDynamicFee",
+          "protocolFeePercent",
+          "referralFeePercent"
+        ],
+        "type": "object"
+      },
       "PoolDetailResponse": {
         "allOf": [
           {
@@ -3119,7 +3119,7 @@
           {
             "properties": {
               "meteoraDammV2": {
-                "$ref": "#/components/schemas/MeteoraDammV2PropertiesResponse"
+                "$ref": "#/components/schemas/PoolDetailMeteoraDammV2PropertiesResponse"
               }
             },
             "type": "object"
