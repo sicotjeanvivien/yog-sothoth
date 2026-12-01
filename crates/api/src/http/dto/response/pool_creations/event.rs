@@ -8,11 +8,12 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::PoolCreationEvent;
 
-use super::protocol::ProtocolResponse;
-use super::token::EmbeddedTokenResponse;
 use crate::application::Paired;
+use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::token::EmbeddedTokenResponse;
 use crate::http::dto::schema::Count;
 
+pub(in crate::http::dto::response) use meteora_damm_v2_response::MeteoraDammV2DynamicFeeResponse;
 use meteora_damm_v2_response::PoolCreationEventMeteoraDammV2Response;
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -69,5 +70,5 @@ impl From<Paired<PoolCreationEvent>> for PoolCreationEventResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/pool_creation_event_tests.rs"]
+#[path = "tests/event_tests.rs"]
 mod tests;

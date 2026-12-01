@@ -63,5 +63,5 @@ impl From<Paired<PoolChangeEvent>> for PoolChangeEventResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/pool_change_event_tests.rs"]
+#[path = "tests/pool_changes_tests.rs"]
 mod tests;

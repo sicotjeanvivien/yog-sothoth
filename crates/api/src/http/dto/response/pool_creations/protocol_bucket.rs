@@ -5,7 +5,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::{PoolCreations, ProtocolBucket};
 
-use super::protocol::ProtocolResponse;
+use crate::http::dto::response::protocol::ProtocolResponse;
 use crate::http::dto::schema::Count;
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -28,5 +28,5 @@ impl From<ProtocolBucket<PoolCreations>> for ProtocolPoolCreationsBucketResponse
 }
 
 #[cfg(test)]
-#[path = "tests/protocol_pool_creations_bucket_tests.rs"]
+#[path = "tests/protocol_bucket_tests.rs"]
 mod tests;

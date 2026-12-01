@@ -1,10 +1,20 @@
+mod base_fee_response;
+mod dynamic_fee_response;
+mod dynamic_fee_state_response;
+mod fee_parameters_response;
+mod market_cap_scheduler_response;
+mod rate_limiter_response;
+mod time_scheduler_response;
+
 use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::application::decode_meteora_damm_v2_pool_fees;
 use yog_core::domain::MeteoraDammV2InitializePoolEvent;
 
-use super::super::meteora_damm_v2_fees::MeteoraDammV2FeeParametersResponse;
 use crate::http::dto::schema::U128String;
+
+pub(in crate::http::dto::response) use dynamic_fee_response::MeteoraDammV2DynamicFeeResponse;
+use fee_parameters_response::MeteoraDammV2FeeParametersResponse;
 
 /// What a DAMM v2 creation says beyond every protocol's: who paid, the price range and the
 /// first price (Q64.64), the liquidity, the activation, the fee and pool modes, the token
