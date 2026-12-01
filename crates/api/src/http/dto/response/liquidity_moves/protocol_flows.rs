@@ -5,8 +5,8 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::{LiquidityTotals, Protocol};
 
-use super::liquidity_move::LiquidityFlowsResponse;
-use super::protocol::ProtocolResponse;
+use super::flows::LiquidityFlowsResponse;
+use crate::http::dto::response::protocol::ProtocolResponse;
 use crate::http::dto::schema::Count;
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -31,5 +31,5 @@ impl ProtocolLiquidityFlowsResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/protocol_liquidity_flows_tests.rs"]
+#[path = "tests/protocol_flows_tests.rs"]
 mod tests;

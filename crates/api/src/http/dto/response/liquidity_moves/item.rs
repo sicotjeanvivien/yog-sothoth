@@ -1,60 +1,17 @@
-//! A protocol's or a pool's valued liquidity moves, and what they bring and take. Each USD sum
-//! comes with its coverage, `movesValued` of `moves`.
+mod kind_response;
+mod lock_response;
 
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use serde::Serialize;
 use utoipa::ToSchema;
-use yog_core::domain::{LiquidityFlows, LiquidityMove, LiquidityMoveKind, LiquidityMoveLock};
+use yog_core::domain::{LiquidityMove, LiquidityMoveKind, LiquidityMoveLock};
 
-use super::protocol::ProtocolResponse;
-use crate::http::dto::schema::{Count, UnsignedDecimal};
+use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::schema::UnsignedDecimal;
 
-/// The liquidity deposited at the pools' creation, added and removed; the sums skip the
-/// moves not valued.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct LiquidityFlowsResponse {
-    #[schema(value_type = UnsignedDecimal)]
-    created_usd: Decimal,
-    #[schema(value_type = UnsignedDecimal)]
-    added_usd: Decimal,
-    #[schema(value_type = UnsignedDecimal)]
-    removed_usd: Decimal,
-    #[schema(value_type = Count)]
-    moves: i64,
-    #[schema(value_type = Count)]
-    moves_valued: i64,
-}
-
-impl From<LiquidityFlows> for LiquidityFlowsResponse {
-    fn from(f: LiquidityFlows) -> Self {
-        Self {
-            created_usd: f.created_usd,
-            added_usd: f.added_usd,
-            removed_usd: f.removed_usd,
-            moves: f.moves,
-            moves_valued: f.moves_valued,
-        }
-    }
-}
-
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum LiquidityMoveKindResponse {
-    Create,
-    Add,
-    Remove,
-}
-
-/// The lock a move's transaction puts on a position.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum LiquidityMoveLockResponse {
-    None,
-    Vesting,
-    Permanent,
-}
+use kind_response::LiquidityMoveKindResponse;
+use lock_response::LiquidityMoveLockResponse;
 
 /// One valued liquidity move, with its pool's token symbols.
 #[derive(Debug, Serialize, ToSchema)]
@@ -100,5 +57,5 @@ impl From<LiquidityMove> for LiquidityMoveResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/liquidity_move_tests.rs"]
+#[path = "tests/item_tests.rs"]
 mod tests;

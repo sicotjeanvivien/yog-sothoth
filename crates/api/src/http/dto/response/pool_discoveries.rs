@@ -34,5 +34,5 @@ impl From<ProtocolDiscoveredTvl> for ProtocolDiscoveredTvlResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/protocol_discovered_tvl_tests.rs"]
+#[path = "tests/pool_discoveries_tests.rs"]
 mod tests;

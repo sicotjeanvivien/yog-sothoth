@@ -5,8 +5,8 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::{LiquidityFlows, ProtocolBucket};
 
-use super::liquidity_move::LiquidityFlowsResponse;
-use super::protocol::ProtocolResponse;
+use super::flows::LiquidityFlowsResponse;
+use crate::http::dto::response::protocol::ProtocolResponse;
 
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -28,5 +28,5 @@ impl From<ProtocolBucket<LiquidityFlows>> for ProtocolLiquidityFlowsBucketRespon
 }
 
 #[cfg(test)]
-#[path = "tests/protocol_liquidity_flows_bucket_tests.rs"]
+#[path = "tests/protocol_flows_bucket_tests.rs"]
 mod tests;
