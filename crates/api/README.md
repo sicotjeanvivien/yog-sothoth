@@ -160,7 +160,9 @@ with no wildcard arm, so adding a variant breaks the build there.
   `list_tokens.rs`: their `*Params` beside their `*Request`; `list_token_activity.rs`, a
   `SortParam` too; `live.rs`, `LiveTopic`, `LiveParams` and `LiveRequest`.
 - Types that drop their resource's prefix: `TokenActivityResponse`,
-  `TokenActivityPageResponse` and `PreviousVolumeResponse` (`swaps/`).
+  `TokenActivityPageResponse` and `PreviousVolumeResponse` (`swaps/`),
+  `RunSplitSeriesResponse` (`rotation_runs/`), `ProtocolDiscoveredTvlResponse`
+  (`pool_discoveries.rs`).
 - Parts whose type drops its owner's prefix: those of the DAMM v2 blocks, named
   `MeteoraDammV2…`; `TvlReadingResponse` (`tvl/change/`), `RotationRunsFirstHourResponse`
   (`rotation_runs/protocol_totals/`), `PriceProviderResponse` (`tokens/price/`).

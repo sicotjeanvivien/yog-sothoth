@@ -1,5 +1,5 @@
 //! The envelope of a measure over a window: the window, the period it covers,
-//! and the rows. ⚠️ A total whose period starts before `coveredSince` has no row.
+//! and the rows.
 
 use serde::Serialize;
 use utoipa::ToSchema;
