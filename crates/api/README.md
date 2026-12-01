@@ -115,7 +115,9 @@ with no wildcard arm, so adding a variant breaks the build there.
   takes once validated, `*Params` the raw query string it parses, `*Param` an
   enum of one of its parameters, named like the parameter a client writes
   (`severity` → `SeverityParam`, `sort` → `SortParam`): its module says which
-  route it belongs to.
+  route it belongs to. When one parameter takes several sets of values, the name says
+  the set: `window` is `WindowParam`, `DayWindowParam`, `WeekWindowParam` or
+  `MeasureWindowParam`, `interval` `IntervalParam` or `ReadingIntervalParam`.
 - **Place.** One type per file. A response lives in the folder of its resource,
   named like its path (`response/swaps/`, `response/tvl/`), whose root file declares
   its files and re-exports what the handlers read; a file there drops the resource's
@@ -124,8 +126,11 @@ with no wildcard arm, so adding a variant breaks the build there.
   `item.rs` (`pools/item.rs` holds `PoolResponse`). A row of a measure is not a part: the
   protocols combined sit beside a protocol's row (`swaps/total.rs`,
   `swaps/protocol_activity.rs`). A resource with a single response is a file at its
-  name, its parts in the folder of that name (`liquidity_changes.rs`). A route's
-  `*Request` sits at the top level of `request/`. A part lives in its owner's
+  name, its parts in the folder of that name (`liquidity_changes.rs`). A request follows
+  its path the same way, its file named like its route (`request/tokens/{get,list,prices}.rs`,
+  `request/swaps/by_token.rs`, `request/signals.rs`), its `*Params` and `*Param` parts of
+  it; what several resources share sits at the top (`list_events.rs`,
+  `measure_window_params.rs`, `series_params.rs`). A part lives in its owner's
   folder, one level deep; a response part's file drops the owner's prefix, its
   type keeps it (`announcements/kind_response.rs` holds `AnnouncementKindResponse`).
   The parts of a protocol's block all sit flat in the block's folder
@@ -134,7 +139,7 @@ with no wildcard arm, so adding a variant breaks the build there.
   it through it, under its type's name: `signals/severity_response.rs`,
   `tokens/embedded_token_response.rs`, the dynamic fee in `pool_creations/`; when it
   is about none of them, in their common parent (`protocol_claim_totals.rs`). The query of `GET /api/signals` and its
-  pagination are parts of `list_signals/`, the one route that reads them.
+  pagination are parts of `signals/`, the one route that reads them.
 - **Visibility.** Each item and field declares the reach it has. A field is
   private unless something outside its file builds or reads it — the handlers
   build `PageResponse` and the readiness types, `ListSignalsRequest::parse`
@@ -151,14 +156,6 @@ with no wildcard arm, so adding a variant breaks the build there.
 
 **Not yet following these rules:**
 
-- `request/window_param.rs`, eleven types: `WindowParam`, `DayWindowParam`,
-  `WeekWindowParam`, `MeasureWindowParam`, `IntervalParam`, `ReadingIntervalParam`,
-  `WindowParams`, `MeasureWindowParams`, `MeasureActivityParams`, `SeriesParams`,
-  `ReadingSeriesParams`.
-- `request/list_announcements.rs`, `list_events.rs`, `list_liquidity_moves.rs`,
-  `list_pools.rs`, `list_protocols.rs`, `list_rotation_runs.rs`, `list_token_prices.rs`,
-  `list_tokens.rs`: their `*Params` beside their `*Request`; `list_token_activity.rs`, a
-  `SortParam` too; `live.rs`, `LiveTopic`, `LiveParams` and `LiveRequest`.
 - Types that drop their resource's prefix: `TokenActivityResponse`,
   `TokenActivityPageResponse` and `PreviousVolumeResponse` (`swaps/`),
   `RunSplitSeriesResponse` (`rotation_runs/`), `ProtocolDiscoveredTvlResponse`
@@ -166,11 +163,6 @@ with no wildcard arm, so adding a variant breaks the build there.
 - Parts whose type drops its owner's prefix: those of the DAMM v2 blocks, named
   `MeteoraDammV2…`; `TvlReadingResponse` (`tvl/change/`), `RotationRunsFirstHourResponse`
   (`rotation_runs/protocol_totals/`), `PriceProviderResponse` (`tokens/price/`).
-- `*Param` enums not named like the parameter a client writes: `RotationRunSortParam`
-  (`sort`), `AnnouncementStatusParam` (`status`), `PageDirectionParam` (`dir`),
-  `PagePositionParam` (`position`), `DayWindowParam`, `WeekWindowParam` and
-  `MeasureWindowParam` (`window`, and `offset` for the last), `ReadingIntervalParam`
-  (`interval`).
 
 ## Endpoints
 
