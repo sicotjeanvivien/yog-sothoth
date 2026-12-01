@@ -1,33 +1,18 @@
 //! A row of `tvl/totals`: a protocol's TVL from the reading a window before its last to the last,
 //! and the change between them without the pools discovered in the window.
 
-use chrono::{DateTime, Utc};
+mod reading_response;
+
 use rust_decimal::Decimal;
 use serde::Serialize;
 use utoipa::ToSchema;
-use yog_core::domain::{ProtocolTvlChange, TvlReading};
+use yog_core::domain::ProtocolTvlChange;
 
 use super::meteora_damm_v2::{ProtocolTvlMeteoraDammV2Response, meteora_damm_v2_of};
 use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::{SignedDecimal, UnsignedDecimal};
 
-/// The TVL at `at`, the close of the hour it was measured in.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct TvlReadingResponse {
-    at: DateTime<Utc>,
-    #[schema(value_type = Option<UnsignedDecimal>)]
-    tvl_usd: Option<Decimal>,
-}
-
-impl From<TvlReading> for TvlReadingResponse {
-    fn from(r: TvlReading) -> Self {
-        Self {
-            at: r.at,
-            tvl_usd: r.tvl_usd,
-        }
-    }
-}
+use reading_response::TvlReadingResponse;
 
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
