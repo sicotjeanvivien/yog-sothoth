@@ -1,11 +1,10 @@
 //! The row of a protocol's `position-fee-claims` and `reward-claims` measures, `totals` and
 //! `series`: the claims and what they took, valued, with their coverage, `claimsValued` of `claims`.
 
-use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use serde::Serialize;
 use utoipa::ToSchema;
-use yog_core::domain::{ClaimTotals, Protocol, ProtocolBucket};
+use yog_core::domain::{ClaimTotals, Protocol};
 
 use super::protocol::ProtocolResponse;
 use crate::http::dto::schema::{Count, UnsignedDecimal};
@@ -36,25 +35,3 @@ impl ProtocolClaimTotalsResponse {
         }
     }
 }
-
-/// A bucket of the series; `owners` is distinct over the bucket.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct ProtocolClaimBucketResponse {
-    from: DateTime<Utc>,
-    #[serde(flatten)]
-    totals: ProtocolClaimTotalsResponse,
-}
-
-impl From<ProtocolBucket<ClaimTotals>> for ProtocolClaimBucketResponse {
-    fn from(b: ProtocolBucket<ClaimTotals>) -> Self {
-        Self {
-            from: b.from,
-            totals: ProtocolClaimTotalsResponse::new(b.protocol, b.value),
-        }
-    }
-}
-
-#[cfg(test)]
-#[path = "tests/protocol_claim_totals_tests.rs"]
-mod tests;

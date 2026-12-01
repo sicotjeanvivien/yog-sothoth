@@ -11,7 +11,7 @@ use yog_core::domain::{
 };
 
 use super::protocol::ProtocolResponse;
-use super::swap_activity::SwapActivityResponse;
+use super::swaps::SwapActivityResponse;
 use crate::application::{Availability, Measured, PeriodBounds, SeriesInterval, SwapTotals};
 use crate::http::dto::schema::{Count, SignedDecimal, UnsignedDecimal};
 
