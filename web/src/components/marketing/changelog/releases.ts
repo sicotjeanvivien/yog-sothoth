@@ -43,6 +43,10 @@ export const RELEASES: readonly Release[] = [
             text: "curve25519-dalek, a cryptography library pulled by the Solana SDK, has an advisory (RUSTSEC-2026-0620) on a backend we never compile: it is accepted, nothing changes.",
             technical: true,
           },
+          {
+            text: "The API's cursors hold one file per list; their wire format is unchanged.",
+            technical: true,
+          },
         ],
       },
     ],
