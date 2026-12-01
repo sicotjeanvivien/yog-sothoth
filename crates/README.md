@@ -286,7 +286,7 @@ There is no central registry. A protocol is added by writing isolated per-protoc
 | `EventPersistor::persist` | `indexer` | event → sub-persistor |
 | `init_event_persistor` (`bootstrap/daemon/init.rs`) | `indexer` | sub-persistor instantiation |
 | `pool_account_resolvers` vec (`bootstrap/daemon.rs`) | `context` | property backfill |
-| `From<domain::Protocol>` in `http/dto/response/protocol.rs` | `api` | protocol name in the contract (then regenerate it) |
+| `From<domain::Protocol>` in `http/dto/response/protocols/protocol_response.rs` | `api` | protocol name in the contract (then regenerate it) |
 | `PoolService::get_pool` (`application/services/pool_service.rs`) | `api` | the pool's protocol properties in `/api/pools/{pool}` |
 | the `match` of the nine `Pg*EventRepository` of the on-chain lists (`PgSwapEventRepository`, …, `PgPoolChangeEventRepository`) | `persistence` | the protocol's event tables in the on-chain lists (a `UNION ALL` at the root) |
 | the `event_tables!` list of each on-chain collection's `*Table` (`core/src/domain/<collection>/repository.rs`) and the `match` of its `Pg*EventRepository`'s `live_tip`/`live_after` (`<collection>/live.rs`) | `core`, `persistence` | the protocol's tables streamed on `/api/live`, one poller each |
