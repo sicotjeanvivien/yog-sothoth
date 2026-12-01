@@ -8,7 +8,7 @@ mod pool;
 mod pool_changes;
 mod pool_creations;
 mod pool_detail;
-mod position_change_event;
+mod position_changes;
 mod position_fee_claim_event;
 // Visible: target of a doc link (http/error.rs).
 pub(crate) mod problem;
@@ -19,7 +19,6 @@ mod protocol_discovered_tvl;
 mod protocol_fee_claim_event;
 mod protocol_liquidity_flows;
 mod protocol_liquidity_flows_bucket;
-mod protocol_position_change_totals;
 mod protocol_rotation_run_bucket;
 mod protocol_rotation_run_totals;
 mod readiness;
@@ -49,7 +48,10 @@ pub(crate) use pool_creations::{
     PoolCreationEventResponse, ProtocolPoolCreationsBucketResponse, ProtocolPoolCreationsResponse,
 };
 pub(crate) use pool_detail::PoolDetailResponse;
-pub(crate) use position_change_event::PositionChangeEventResponse;
+pub(crate) use position_changes::{
+    PositionChangeEventResponse, ProtocolPositionChangeBucketResponse,
+    ProtocolPositionChangeTotalsResponse,
+};
 pub(crate) use position_fee_claim_event::PositionFeeClaimEventResponse;
 pub(crate) use problem::{PROBLEM_CONTENT_TYPE, ProblemDetailsResponse};
 pub(crate) use protocol_catalog::{ProtocolCatalogPageResponse, ProtocolCatalogResponse};
@@ -58,9 +60,6 @@ pub(crate) use protocol_discovered_tvl::ProtocolDiscoveredTvlResponse;
 pub(crate) use protocol_fee_claim_event::ProtocolFeeClaimEventResponse;
 pub(crate) use protocol_liquidity_flows::ProtocolLiquidityFlowsResponse;
 pub(crate) use protocol_liquidity_flows_bucket::ProtocolLiquidityFlowsBucketResponse;
-pub(crate) use protocol_position_change_totals::{
-    ProtocolPositionChangeBucketResponse, ProtocolPositionChangeTotalsResponse,
-};
 pub(crate) use protocol_rotation_run_bucket::ProtocolRotationRunBucketResponse;
 pub(crate) use protocol_rotation_run_totals::ProtocolRotationRunTotalsResponse;
 pub(crate) use readiness::{

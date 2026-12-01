@@ -8,9 +8,9 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::PositionChangeEvent;
 
-use super::protocol::ProtocolResponse;
-use super::token::EmbeddedTokenResponse;
 use crate::application::Paired;
+use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::token::EmbeddedTokenResponse;
 use crate::http::dto::schema::Count;
 
 use meteora_damm_v2_response::PositionChangeEventMeteoraDammV2Response;
@@ -63,5 +63,5 @@ impl From<Paired<PositionChangeEvent>> for PositionChangeEventResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/position_change_event_tests.rs"]
+#[path = "tests/event_tests.rs"]
 mod tests;

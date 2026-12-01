@@ -1,12 +1,11 @@
 //! The row of a protocol's `position-changes` measure, `totals` and `series`: the positions
 //! opened, locked, split and closed, one count per event.
 
-use chrono::{DateTime, Utc};
 use serde::Serialize;
 use utoipa::ToSchema;
-use yog_core::domain::{PositionChangeCounts, Protocol, ProtocolBucket};
+use yog_core::domain::{PositionChangeCounts, Protocol};
 
-use super::protocol::ProtocolResponse;
+use crate::http::dto::response::protocol::ProtocolResponse;
 use crate::http::dto::schema::Count;
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -37,24 +36,3 @@ impl ProtocolPositionChangeTotalsResponse {
         }
     }
 }
-
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct ProtocolPositionChangeBucketResponse {
-    from: DateTime<Utc>,
-    #[serde(flatten)]
-    counts: ProtocolPositionChangeTotalsResponse,
-}
-
-impl From<ProtocolBucket<PositionChangeCounts>> for ProtocolPositionChangeBucketResponse {
-    fn from(b: ProtocolBucket<PositionChangeCounts>) -> Self {
-        Self {
-            from: b.from,
-            counts: ProtocolPositionChangeTotalsResponse::new(b.protocol, b.value),
-        }
-    }
-}
-
-#[cfg(test)]
-#[path = "tests/protocol_position_change_totals_tests.rs"]
-mod tests;
