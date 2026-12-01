@@ -47,6 +47,10 @@ export const RELEASES: readonly Release[] = [
             text: "The API's cursors hold one file per list; their wire format is unchanged.",
             technical: true,
           },
+          {
+            text: "The API's responses of the on-chain collections hold one folder per resource; their wire format is unchanged.",
+            technical: true,
+          },
         ],
       },
     ],

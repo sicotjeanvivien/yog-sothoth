@@ -116,16 +116,21 @@ with no wildcard arm, so adding a variant breaks the build there.
   enum of one of its parameters, named like the parameter a client writes
   (`severity` → `SeverityParam`, `sort` → `SortParam`): its module says which
   route it belongs to.
-- **Place.** One type per file. A response lives in the folder of its resource
-  (`response/tvl/`, `response/vesting_unlock/`), whose root file declares its files
-  and re-exports what the handlers read; a file there drops the resource's prefix,
-  its type keeps it (`tvl/by_token.rs` holds `TokenTvlResponse`). A route's
+- **Place.** One type per file. A response lives in the folder of its resource,
+  named like its path (`response/swaps/`, `response/tvl/`), whose root file declares
+  its files and re-exports what the handlers read; a file there drops the resource's
+  prefix, its type keeps it (`tvl/by_token.rs` holds `TokenTvlResponse`,
+  `swaps/event.rs` `SwapEventResponse`). A resource with a single response is a file
+  at its name, its parts in the folder of that name (`liquidity_changes.rs`). A route's
   `*Request` sits at the top level of `request/`. A part lives in its owner's
   folder, one level deep; a response part's file drops the owner's prefix, its
   type keeps it (`announcement/kind_response.rs` holds `AnnouncementKindResponse`).
+  The parts of a protocol's block all sit flat in the block's folder
+  (`position_changes/event/meteora_damm_v2_response/split_amounts_response.rs`).
   A part several share lives with the one it is about, and the others reach
   it through it: `signal/severity_response.rs`,
-  `token/embedded_token_response.rs`. The query of `GET /api/signals` and its
+  `token/embedded_token_response.rs`, the dynamic fee in `pool_creations/`; when it
+  is about none of them, in their common parent (`protocol_claim_totals.rs`). The query of `GET /api/signals` and its
   pagination are parts of `list_signals/`, the one route that reads them.
 - **Visibility.** Each item and field declares the reach it has. A field is
   private unless something outside its file builds or reads it — the handlers
@@ -141,8 +146,10 @@ with no wildcard arm, so adding a variant breaks the build there.
 
 **Not yet following these rules:**
 
-- Every response but those of `tvl` and `vesting-unlocks`: at the top level of
-  `response/`, not in the folder of its resource.
+- Every response but those of `tvl`, `vesting-unlocks` and the nine on-chain
+  collections: at the top level of `response/`, not in the folder of its resource.
+- Folders named in the singular, not like their path: `vesting_unlock/`, `token/`,
+  `signal/`, `announcement/`, `pool/`, `pool_detail/`, `readiness/`.
 - `request/window_param.rs`, eleven types: `WindowParam`, `DayWindowParam`,
   `WeekWindowParam`, `MeasureWindowParam`, `IntervalParam`, `ReadingIntervalParam`,
   `WindowParams`, `MeasureWindowParams`, `MeasureActivityParams`, `SeriesParams`,
@@ -152,15 +159,8 @@ with no wildcard arm, so adding a variant breaks the build there.
   `list_tokens.rs`: their `*Params` beside their `*Request`; `list_token_activity.rs`, a
   `SortParam` too; `live.rs`, `LiveTopic`, `LiveParams` and `LiveRequest`.
 - `response/window.rs`, 23 types, from `WindowResponse` to `LiquidityTurnoverTotalsResponse`.
-- `response/meteora_damm_v2_fees.rs`, a part at the top level, eleven types: two
-  `pub(super)` (`MeteoraDammV2FeeParametersResponse`, `MeteoraDammV2FeeChangesResponse`) and
-  nine private.
-- `response/liquidity_move.rs`, four types; `protocol_catalog.rs`, `protocol_claim_totals.rs`,
-  `protocol_position_change_totals.rs`, `protocol_rotation_run_totals.rs`,
-  `tvl/change.rs`, `token_activity.rs`, two each.
-- `response/position_change_event/meteora_damm_v2_response.rs`, eight types;
-  `reward_change_event/meteora_damm_v2_response.rs`, six;
-  `pool_change_event/meteora_damm_v2_response.rs`, three.
+- `response/liquidity_move.rs`, four types; `protocol_catalog.rs`,
+  `protocol_rotation_run_totals.rs`, `tvl/change.rs`, two each.
 - Parts whose type drops its owner's prefix: `ChecksReportResponse` and
   `ComponentStatusResponse` (`readiness/`), `MeteoraDammV2PropertiesResponse` (`pool_detail/`).
 - `*Param` enums not named like the parameter a client writes: `RotationRunSortParam`
