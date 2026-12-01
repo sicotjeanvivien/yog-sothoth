@@ -6,7 +6,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::RotationRun;
 
-use super::protocol::ProtocolResponse;
+use crate::http::dto::response::protocol::ProtocolResponse;
 use crate::http::dto::schema::UnsignedDecimal;
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -46,5 +46,5 @@ impl From<RotationRun> for RotationRunResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/rotation_run_tests.rs"]
+#[path = "tests/item_tests.rs"]
 mod tests;

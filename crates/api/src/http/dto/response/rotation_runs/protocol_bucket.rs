@@ -6,7 +6,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::{ProtocolBucket, RunSplit};
 
-use super::protocol::ProtocolResponse;
+use crate::http::dto::response::protocol::ProtocolResponse;
 use crate::http::dto::schema::UnsignedDecimal;
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -39,5 +39,5 @@ impl From<ProtocolBucket<RunSplit>> for ProtocolRotationRunBucketResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/protocol_rotation_run_bucket_tests.rs"]
+#[path = "tests/protocol_bucket_tests.rs"]
 mod tests;

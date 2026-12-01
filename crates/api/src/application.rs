@@ -26,7 +26,7 @@ pub(crate) use services::{
     LiquidityTurnoverService, Measured, MovesError, NetworkService, PeriodBounds,
     PoolChangeEventService, PoolCreationEventService, PoolCreationsService, PoolDetail,
     PoolProperties, PoolService, PositionChangeCountsService, PositionChangeEventService,
-    PositionFeeClaimEventService, ProtocolCatalogService, ProtocolEntry,
+    PositionFeeClaimEventService, PreviousVolume, ProtocolCatalogService, ProtocolEntry,
     ProtocolFeeClaimEventService, ProtocolTvlService, RewardChangeEventService,
     RewardClaimEventService, RotationRunService, RotationRunsError, SeriesInterval,
     SignalListParams, SignalService, SwapActivityService, SwapEventService, SwapTotals,

@@ -6,7 +6,10 @@ mod by_token_page;
 mod change;
 mod meteora_damm_v2;
 mod reading;
+mod total;
+mod totals;
 
 pub(crate) use by_token_page::TokenTvlPageResponse;
 pub(crate) use change::ProtocolTvlChangeResponse;
 pub(crate) use reading::ProtocolTvlResponse;
+pub(crate) use totals::TvlTotalsResponse;

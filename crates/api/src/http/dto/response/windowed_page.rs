@@ -5,7 +5,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::{Page, domain::Window};
 
-use super::window::{WindowPeriodResponse, WindowResponse};
+use super::windows::{WindowPeriodResponse, WindowResponse};
 use crate::application::{Measured, PeriodBounds};
 use crate::http::cursor::encode_cursor_opt;
 use crate::http::error::ApiError;

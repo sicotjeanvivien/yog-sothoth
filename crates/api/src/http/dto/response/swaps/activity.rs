@@ -14,7 +14,7 @@ pub(super) use meteora_damm_v2_response::{SwapActivityMeteoraDammV2Response, met
 
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub(in crate::http::dto::response) struct SwapActivityResponse {
+pub(super) struct SwapActivityResponse {
     #[schema(value_type = Count)]
     swaps: i64,
     #[schema(value_type = Option<UnsignedDecimal>)]

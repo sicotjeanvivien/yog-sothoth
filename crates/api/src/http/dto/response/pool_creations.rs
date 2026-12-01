@@ -4,8 +4,11 @@
 mod event;
 mod protocol;
 mod protocol_bucket;
+mod total;
+mod totals;
 
 pub(in crate::http::dto::response) use event::MeteoraDammV2DynamicFeeResponse;
 pub(crate) use event::PoolCreationEventResponse;
 pub(crate) use protocol::ProtocolPoolCreationsResponse;
 pub(crate) use protocol_bucket::ProtocolPoolCreationsBucketResponse;
+pub(crate) use totals::PoolCreationTotalsResponse;

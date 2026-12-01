@@ -5,7 +5,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::{TranchePeriod, Window};
 
-use super::window::{WindowPeriodResponse, WindowResponse};
+use super::windows::{WindowPeriodResponse, WindowResponse};
 use crate::application::Measured;
 
 /// A measure over its window, through the last tranche written.
