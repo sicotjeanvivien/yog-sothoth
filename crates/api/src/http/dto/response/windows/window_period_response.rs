@@ -24,7 +24,10 @@ pub(in crate::http::dto::response) struct WindowPeriodResponse {
 }
 
 impl WindowPeriodResponse {
-    pub(crate) fn of<P: PeriodBounds>(window: Window, period: Option<P>) -> Self {
+    pub(in crate::http::dto::response) fn of<P: PeriodBounds>(
+        window: Window,
+        period: Option<P>,
+    ) -> Self {
         Self::moved(window, None, period)
     }
 

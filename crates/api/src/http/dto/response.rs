@@ -1,5 +1,7 @@
 mod announcements;
+mod auth;
 mod coverage_unit;
+mod health;
 mod ingestion;
 mod interval;
 mod liquidity_changes;
@@ -15,8 +17,6 @@ mod position_changes;
 mod position_fee_claims;
 mod protocols;
 // Visible: target of a doc link (http/error.rs).
-mod auth;
-mod health;
 pub(crate) mod problem;
 mod protocol_claim_bucket;
 mod protocol_claim_totals;

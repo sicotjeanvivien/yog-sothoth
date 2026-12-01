@@ -159,10 +159,11 @@ with no wildcard arm, so adding a variant breaks the build there.
   `list_pools.rs`, `list_protocols.rs`, `list_rotation_runs.rs`, `list_token_prices.rs`,
   `list_tokens.rs`: their `*Params` beside their `*Request`; `list_token_activity.rs`, a
   `SortParam` too; `live.rs`, `LiveTopic`, `LiveParams` and `LiveRequest`.
-- Types that drop their resource's prefix: `TokenActivityResponse` and
-  `TokenActivityPageResponse` (`swaps/`).
+- Types that drop their resource's prefix: `TokenActivityResponse`,
+  `TokenActivityPageResponse` and `PreviousVolumeResponse` (`swaps/`).
 - Parts whose type drops its owner's prefix: those of the DAMM v2 blocks, named
-  `MeteoraDammV2…`.
+  `MeteoraDammV2…`; `TvlReadingResponse` (`tvl/change/`), `RotationRunsFirstHourResponse`
+  (`rotation_runs/protocol_totals/`), `PriceProviderResponse` (`tokens/price/`).
 - `*Param` enums not named like the parameter a client writes: `RotationRunSortParam`
   (`sort`), `AnnouncementStatusParam` (`status`), `PageDirectionParam` (`dir`),
   `PagePositionParam` (`position`), `DayWindowParam`, `WeekWindowParam` and
