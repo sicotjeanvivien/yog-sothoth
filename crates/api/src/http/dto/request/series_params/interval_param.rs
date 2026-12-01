@@ -5,7 +5,7 @@ use crate::application::SeriesInterval;
 
 /// The step of a series.
 #[derive(Debug, Deserialize, Clone, Copy, ToSchema)]
-pub(crate) enum IntervalParam {
+pub(super) enum IntervalParam {
     #[serde(rename = "5m")]
     FiveMinutes,
     #[serde(rename = "1h")]

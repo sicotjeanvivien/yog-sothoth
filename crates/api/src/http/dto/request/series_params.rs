@@ -17,9 +17,9 @@ use interval_param::IntervalParam;
 pub(crate) struct SeriesParams {
     #[serde(default)]
     #[param(inline)]
-    pub(crate) window: MeasureWindowParam,
+    window: MeasureWindowParam,
     #[param(inline, nullable = false)]
-    pub(crate) interval: Option<IntervalParam>,
+    interval: Option<IntervalParam>,
 }
 
 impl SeriesParams {

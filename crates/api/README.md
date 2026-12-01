@@ -116,8 +116,9 @@ with no wildcard arm, so adding a variant breaks the build there.
   enum of one of its parameters, named like the parameter a client writes
   (`severity` → `SeverityParam`, `sort` → `SortParam`): its module says which
   route it belongs to. When one parameter takes several sets of values, the name says
-  the set: `window` is `WindowParam`, `DayWindowParam`, `WeekWindowParam` or
-  `MeasureWindowParam`, `interval` `IntervalParam` or `ReadingIntervalParam`.
+  the set: `window` (and `offset`, a window back) is `WindowParam`, `DayWindowParam`,
+  `WeekWindowParam` or `MeasureWindowParam`, `interval` `IntervalParam` or
+  `ReadingIntervalParam`.
 - **Place.** One type per file. A response lives in the folder of its resource,
   named like its path (`response/swaps/`, `response/tvl/`), whose root file declares
   its files and re-exports what the handlers read; a file there drops the resource's
@@ -139,7 +140,7 @@ with no wildcard arm, so adding a variant breaks the build there.
   it through it, under its type's name: `signals/severity_response.rs`,
   `tokens/embedded_token_response.rs`, the dynamic fee in `pool_creations/`; when it
   is about none of them, in their common parent (`protocol_claim_totals.rs`). The query of `GET /api/signals` and its
-  pagination are parts of `signals/`, the one route that reads them.
+  pagination are parts of `signals/`, the one resource that reads them.
 - **Visibility.** Each item and field declares the reach it has. A field is
   private unless something outside its file builds or reads it — the handlers
   build `PageResponse` and the readiness types, `ListSignalsRequest::parse`

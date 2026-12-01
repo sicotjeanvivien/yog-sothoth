@@ -13,7 +13,7 @@ use crate::http::{
 };
 
 pub(crate) use events_params::EventsParams;
-pub(crate) use events_window::EventsWindow;
+pub(super) use events_window::EventsWindow;
 
 /// How long past its widest window a cursor's start stays accepted, for pages read slowly.
 const CURSOR_WINDOW_MARGIN: TimeDelta = TimeDelta::hours(1);
