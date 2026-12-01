@@ -1,5 +1,3 @@
-//! Tests for the cursor wire format.
-
 use solana_pubkey::Pubkey;
 
 use super::test_fixtures::{
