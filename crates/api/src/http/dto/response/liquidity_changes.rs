@@ -10,9 +10,9 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::LiquidityChangeEvent;
 
-use super::protocol::ProtocolResponse;
-use super::token::EmbeddedTokenResponse;
 use crate::application::Paired;
+use crate::http::dto::response::protocols::ProtocolResponse;
+use crate::http::dto::response::tokens::EmbeddedTokenResponse;
 use crate::http::dto::schema::{Count, U128String};
 
 use kind_response::LiquidityChangeEventKindResponse;

@@ -1,14 +1,12 @@
 //! `EmbeddedTokenResponse::from_sources` — its fallback when metadata is absent,
 //! and its camelCase wire shape — then `logo_uri`, which `TokenResponse::new`
-//! applies too, and the tag of each price provider.
+//! applies too.
 
 use chrono::{TimeZone, Utc};
 use solana_pubkey::Pubkey;
-use yog_core::domain::{self, MetadataProvider, TokenMetadata};
+use yog_core::domain::{MetadataProvider, TokenMetadata};
 
-use super::price_provider_response::PriceProviderResponse;
 use super::{EmbeddedTokenResponse, TokenResponse, logo_uri};
-use crate::testing::wire_tag;
 
 fn mint() -> Pubkey {
     Pubkey::new_from_array([7u8; 32])
@@ -175,28 +173,4 @@ fn token_response_filters_its_logo() {
     let j = serde_json::to_value(TokenResponse::new(meta, None)).expect("DTO must serialize");
 
     assert!(j["logoUri"].is_null());
-}
-
-#[test]
-fn price_provider_matches_the_domain() {
-    use domain::PriceProvider::*;
-    for v in [Jupiter, Helius, Fallback] {
-        assert_eq!(wire_tag(PriceProviderResponse::from(v)), v.as_str());
-    }
-}
-
-/// Mutation: the price or its instant dropped, the source misnamed, or the confidence served.
-#[test]
-fn a_price_says_its_value_source_and_instant() {
-    let price = crate::testing::make_price(Pubkey::new_from_array([1; 32]));
-    let fetched_at = price.fetched_at;
-
-    assert_eq!(
-        serde_json::to_value(super::price_response::TokenPriceResponse::from(price)).unwrap(),
-        serde_json::json!({
-            "usd": "100",
-            "provider": "helius",
-            "fetchedAt": fetched_at,
-        })
-    );
 }

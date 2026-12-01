@@ -6,7 +6,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::VestingUnlock;
 
-use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::{U128String, UnsignedDecimal};
 
 /// What one position's vesting schedules release at one instant.

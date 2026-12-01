@@ -6,7 +6,7 @@ use utoipa::ToSchema;
 use yog_core::domain::{LiquidityTotals, Protocol};
 
 use super::flows::LiquidityFlowsResponse;
-use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::Count;
 
 #[derive(Debug, Serialize, ToSchema)]

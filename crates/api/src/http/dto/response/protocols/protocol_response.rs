@@ -20,5 +20,5 @@ impl From<domain::Protocol> for ProtocolResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/protocol_tests.rs"]
+#[path = "tests/protocol_response_tests.rs"]
 mod tests;

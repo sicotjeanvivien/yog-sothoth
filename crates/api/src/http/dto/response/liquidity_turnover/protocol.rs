@@ -4,7 +4,7 @@ use utoipa::ToSchema;
 use yog_core::domain::ProtocolLiquidityTurnover;
 
 use super::liquidity_turnover_response::LiquidityTurnoverResponse;
-use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 
 /// A row of `liquidity-turnover/totals`.
 #[derive(Debug, Serialize, ToSchema)]

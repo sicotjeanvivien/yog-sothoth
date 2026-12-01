@@ -9,9 +9,9 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain;
 
-use super::protocol::ProtocolResponse;
-use super::token::EmbeddedTokenResponse;
 use crate::application::EnrichedSignal;
+use crate::http::dto::response::protocols::ProtocolResponse;
+use crate::http::dto::response::tokens::EmbeddedTokenResponse;
 use crate::http::dto::schema::{Count, SignedDecimal, UnsignedDecimal};
 
 use pair_token_response::PairTokenResponse;
@@ -72,5 +72,5 @@ impl From<EnrichedSignal> for SignalResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/signal_tests.rs"]
+#[path = "tests/signals_tests.rs"]
 mod tests;

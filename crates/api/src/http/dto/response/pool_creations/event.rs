@@ -9,8 +9,8 @@ use utoipa::ToSchema;
 use yog_core::domain::PoolCreationEvent;
 
 use crate::application::Paired;
-use crate::http::dto::response::protocol::ProtocolResponse;
-use crate::http::dto::response::token::EmbeddedTokenResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
+use crate::http::dto::response::tokens::EmbeddedTokenResponse;
 use crate::http::dto::schema::Count;
 
 pub(in crate::http::dto::response) use meteora_damm_v2_response::MeteoraDammV2DynamicFeeResponse;

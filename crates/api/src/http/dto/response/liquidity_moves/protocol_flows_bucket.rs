@@ -6,7 +6,7 @@ use utoipa::ToSchema;
 use yog_core::domain::{LiquidityFlows, ProtocolBucket};
 
 use super::flows::LiquidityFlowsResponse;
-use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]

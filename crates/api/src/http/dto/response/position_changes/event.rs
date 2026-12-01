@@ -9,8 +9,8 @@ use utoipa::ToSchema;
 use yog_core::domain::PositionChangeEvent;
 
 use crate::application::Paired;
-use crate::http::dto::response::protocol::ProtocolResponse;
-use crate::http::dto::response::token::EmbeddedTokenResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
+use crate::http::dto::response::tokens::EmbeddedTokenResponse;
 use crate::http::dto::schema::Count;
 
 use meteora_damm_v2_response::PositionChangeEventMeteoraDammV2Response;

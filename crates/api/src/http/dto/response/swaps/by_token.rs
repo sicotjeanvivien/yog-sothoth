@@ -3,7 +3,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::TokenActivity;
 
-use crate::http::dto::response::token::EmbeddedTokenResponse;
+use crate::http::dto::response::tokens::EmbeddedTokenResponse;
 use crate::http::dto::schema::{Count, UnsignedDecimal};
 
 /// ⚠️ A swap counts for both its tokens: the volumes add up to twice the total.

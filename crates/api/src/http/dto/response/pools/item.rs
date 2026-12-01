@@ -10,8 +10,8 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::PoolEntry;
 
-use super::protocol::ProtocolResponse;
-use super::token::EmbeddedTokenResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
+use crate::http::dto::response::tokens::EmbeddedTokenResponse;
 use crate::http::dto::schema::UnsignedDecimal;
 
 use state_response::PoolStateResponse;
@@ -56,5 +56,5 @@ impl From<PoolEntry> for PoolResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/pool_tests.rs"]
+#[path = "tests/item_tests.rs"]
 mod tests;

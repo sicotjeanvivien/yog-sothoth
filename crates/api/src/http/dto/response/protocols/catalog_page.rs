@@ -1,34 +1,12 @@
-//! A row of `/api/protocols`: the catalogue, read live.
-
 use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::Page;
 
-use super::page::PageResponse;
-use super::protocol::ProtocolResponse;
+use super::catalog::ProtocolCatalogResponse;
 use crate::application::ProtocolEntry;
+use crate::http::dto::response::page::PageResponse;
 use crate::http::dto::schema::Count;
 use crate::http::error::ApiError;
-
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct ProtocolCatalogResponse {
-    protocol: ProtocolResponse,
-    /// Whether this build ingests the protocol.
-    observed: bool,
-    #[schema(value_type = Count)]
-    pools_seen: i64,
-}
-
-impl From<ProtocolEntry> for ProtocolCatalogResponse {
-    fn from(entry: ProtocolEntry) -> Self {
-        Self {
-            protocol: entry.protocol.into(),
-            observed: entry.observed,
-            pools_seen: entry.pools_seen,
-        }
-    }
-}
 
 /// A page of the catalogue; `poolsSeen` counts every protocol's, whatever the page.
 #[derive(Debug, Serialize, ToSchema)]

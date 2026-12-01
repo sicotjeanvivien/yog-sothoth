@@ -7,7 +7,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::{Protocol, RotationRunTotals};
 
-use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::{Count, UnsignedDecimal};
 
 use first_hour_response::RotationRunsFirstHourResponse;

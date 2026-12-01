@@ -8,7 +8,7 @@ use yog_core::domain::{ProtocolBucket, SwapActivity};
 use super::activity::{
     SwapActivityMeteoraDammV2Response, SwapActivityResponse, meteora_damm_v2_of,
 };
-use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]

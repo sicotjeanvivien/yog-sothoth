@@ -6,8 +6,8 @@ mod status_response;
 
 use serde::Serialize;
 
-pub(crate) use checks_report_response::ChecksReportResponse;
-pub(crate) use component_status_response::ComponentStatusResponse;
+pub(crate) use checks_report_response::ReadinessChecksReportResponse;
+pub(crate) use component_status_response::ReadinessComponentStatusResponse;
 pub(crate) use status_response::ReadinessStatusResponse;
 
 /// The `/readyz` payload: the verdict, and the per-check map, present even when ready.
@@ -15,5 +15,5 @@ pub(crate) use status_response::ReadinessStatusResponse;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ReadinessResponse {
     pub(crate) status: ReadinessStatusResponse,
-    pub(crate) checks: ChecksReportResponse,
+    pub(crate) checks: ReadinessChecksReportResponse,
 }

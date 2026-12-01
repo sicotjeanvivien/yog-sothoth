@@ -6,10 +6,10 @@ mod meteora_damm_v2_properties_response;
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use super::pool::PoolResponse;
+use super::item::PoolResponse;
 use crate::application::{PoolDetail, PoolProperties};
 
-use meteora_damm_v2_properties_response::MeteoraDammV2PropertiesResponse;
+use meteora_damm_v2_properties_response::PoolDetailMeteoraDammV2PropertiesResponse;
 
 /// The block is absent until yog-context first resolves the pool's account.
 #[derive(Debug, Serialize, ToSchema)]
@@ -19,14 +19,14 @@ pub(crate) struct PoolDetailResponse {
     pool: PoolResponse,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
-    meteora_damm_v2: Option<MeteoraDammV2PropertiesResponse>,
+    meteora_damm_v2: Option<PoolDetailMeteoraDammV2PropertiesResponse>,
 }
 
 impl From<PoolDetail> for PoolDetailResponse {
     fn from(detail: PoolDetail) -> Self {
         let meteora_damm_v2 = detail.properties.map(|properties| match properties {
             PoolProperties::MeteoraDammV2(p) => {
-                MeteoraDammV2PropertiesResponse::build(p, detail.read_at)
+                PoolDetailMeteoraDammV2PropertiesResponse::build(p, detail.read_at)
             }
         });
         Self {
@@ -37,5 +37,5 @@ impl From<PoolDetail> for PoolDetailResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/pool_detail_tests.rs"]
+#[path = "tests/detail_tests.rs"]
 mod tests;

@@ -1,4 +1,4 @@
-mod announcement;
+mod announcements;
 mod coverage_unit;
 mod ingestion;
 mod interval;
@@ -7,30 +7,28 @@ mod liquidity_moves;
 mod liquidity_turnover;
 mod network;
 mod page;
-mod pool;
 mod pool_changes;
 mod pool_creations;
-mod pool_detail;
 mod pool_discoveries;
+mod pools;
 mod position_changes;
 mod position_fee_claims;
+mod protocols;
 // Visible: target of a doc link (http/error.rs).
+mod auth;
+mod health;
 pub(crate) mod problem;
-mod protocol;
-mod protocol_catalog;
 mod protocol_claim_bucket;
 mod protocol_claim_totals;
 mod protocol_fee_claims;
-mod readiness;
 mod reading;
 mod reward_changes;
 mod reward_claims;
 mod rotation_runs;
 mod series;
-mod signal;
+mod signals;
 mod swaps;
-mod ticket;
-mod token;
+mod tokens;
 mod tranche_window;
 mod tvl;
 mod vesting_unlocks;
@@ -38,7 +36,12 @@ mod windowed;
 mod windowed_page;
 mod windows;
 
-pub(crate) use announcement::AnnouncementEntryResponse;
+pub(crate) use announcements::AnnouncementEntryResponse;
+pub(crate) use auth::TicketResponse;
+pub(crate) use health::{
+    ReadinessChecksReportResponse, ReadinessComponentStatusResponse, ReadinessResponse,
+    ReadinessStatusResponse,
+};
 pub(crate) use ingestion::IngestionResponse;
 pub(crate) use liquidity_changes::LiquidityChangeEventResponse;
 pub(crate) use liquidity_moves::{
@@ -47,27 +50,23 @@ pub(crate) use liquidity_moves::{
 pub(crate) use liquidity_turnover::LiquidityTurnoverTotalsResponse;
 pub(crate) use network::NetworkResponse;
 pub(crate) use page::PageResponse;
-pub(crate) use pool::PoolResponse;
 pub(crate) use pool_changes::PoolChangeEventResponse;
 pub(crate) use pool_creations::{
     PoolCreationEventResponse, PoolCreationTotalsResponse, ProtocolPoolCreationsBucketResponse,
     ProtocolPoolCreationsResponse,
 };
-pub(crate) use pool_detail::PoolDetailResponse;
 pub(crate) use pool_discoveries::ProtocolDiscoveredTvlResponse;
+pub(crate) use pools::{PoolDetailResponse, PoolResponse};
 pub(crate) use position_changes::{
     PositionChangeEventResponse, ProtocolPositionChangeBucketResponse,
     ProtocolPositionChangeTotalsResponse,
 };
 pub(crate) use position_fee_claims::PositionFeeClaimEventResponse;
 pub(crate) use problem::{PROBLEM_CONTENT_TYPE, ProblemDetailsResponse};
-pub(crate) use protocol_catalog::{ProtocolCatalogPageResponse, ProtocolCatalogResponse};
 pub(crate) use protocol_claim_bucket::ProtocolClaimBucketResponse;
 pub(crate) use protocol_claim_totals::ProtocolClaimTotalsResponse;
 pub(crate) use protocol_fee_claims::ProtocolFeeClaimEventResponse;
-pub(crate) use readiness::{
-    ChecksReportResponse, ComponentStatusResponse, ReadinessResponse, ReadinessStatusResponse,
-};
+pub(crate) use protocols::{ProtocolCatalogPageResponse, ProtocolCatalogResponse};
 pub(crate) use reading::ReadingResponse;
 pub(crate) use reward_changes::RewardChangeEventResponse;
 pub(crate) use reward_claims::RewardClaimEventResponse;
@@ -76,14 +75,13 @@ pub(crate) use rotation_runs::{
     RunSplitSeriesResponse,
 };
 pub(crate) use series::SeriesResponse;
-pub(crate) use signal::SignalResponse;
+pub(crate) use signals::SignalResponse;
 pub(crate) use swaps::{
     PoolSwapActivityResponse, PoolSwapBucketResponse, ProtocolSwapActivityBucketResponse,
     ProtocolSwapActivityResponse, ProtocolSwapSeriesResponse, ProtocolSwapTotalsResponse,
     SwapEventResponse, SwapSeriesResponse, SwapTotalsResponse, TokenActivityPageResponse,
 };
-pub(crate) use ticket::TicketResponse;
-pub(crate) use token::{TokenPriceResponse, TokenResponse};
+pub(crate) use tokens::{TokenPriceResponse, TokenResponse};
 pub(crate) use tranche_window::TrancheWindowedResponse;
 pub(crate) use tvl::{
     ProtocolTvlChangeResponse, ProtocolTvlResponse, TokenTvlPageResponse, TvlTotalsResponse,

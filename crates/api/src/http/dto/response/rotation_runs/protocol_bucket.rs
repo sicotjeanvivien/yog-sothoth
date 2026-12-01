@@ -6,7 +6,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::{ProtocolBucket, RunSplit};
 
-use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::UnsignedDecimal;
 
 #[derive(Debug, Serialize, ToSchema)]

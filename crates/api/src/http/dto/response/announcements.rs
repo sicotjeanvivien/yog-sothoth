@@ -1,13 +1,17 @@
+mod kind_response;
+mod severity_response;
+mod status_response;
+
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::AnnouncementEntry;
 
-use super::{
-    kind_response::AnnouncementKindResponse, severity_response::AnnouncementSeverityResponse,
-    status_response::AnnouncementStatusResponse,
-};
 use crate::http::dto::schema::Count;
+
+use kind_response::AnnouncementKindResponse;
+use severity_response::AnnouncementSeverityResponse;
+use status_response::AnnouncementStatusResponse;
 
 /// An announcement of `/api/announcements`, and where its window stands at the request.
 #[derive(Debug, Serialize, ToSchema)]
@@ -40,3 +44,7 @@ impl From<AnnouncementEntry> for AnnouncementEntryResponse {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "tests/announcements_tests.rs"]
+mod tests;

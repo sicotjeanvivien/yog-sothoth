@@ -8,7 +8,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::ProtocolDiscoveredTvl;
 
-use super::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::{Count, UnsignedDecimal};
 
 #[derive(Debug, Serialize, ToSchema)]

@@ -1,10 +1,10 @@
 use serde::Serialize;
 
-use super::ComponentStatusResponse;
+use super::ReadinessComponentStatusResponse;
 
 /// Per-component status. Each field is the verdict for one check.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ChecksReportResponse {
-    pub(crate) db: ComponentStatusResponse,
+pub(crate) struct ReadinessChecksReportResponse {
+    pub(crate) db: ReadinessComponentStatusResponse,
 }

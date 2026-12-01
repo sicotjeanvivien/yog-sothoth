@@ -7,7 +7,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::{LiquidityMove, LiquidityMoveKind, LiquidityMoveLock};
 
-use crate::http::dto::response::protocol::ProtocolResponse;
+use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::UnsignedDecimal;
 
 use kind_response::LiquidityMoveKindResponse;

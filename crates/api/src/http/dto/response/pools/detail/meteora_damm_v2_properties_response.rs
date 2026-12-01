@@ -10,7 +10,7 @@ use crate::http::dto::schema::UnsignedDecimal;
 /// DAMM v2-only pool properties (baseline §8's satellite table).
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct MeteoraDammV2PropertiesResponse {
+pub(super) struct PoolDetailMeteoraDammV2PropertiesResponse {
     /// Fee-split percents (0..=100) from the on-chain pool account: Meteora's
     /// cut and a referrer's cut of the trading fee.
     #[schema(maximum = 100)]
@@ -36,7 +36,7 @@ pub(super) struct MeteoraDammV2PropertiesResponse {
     pub(super) fee_scheduler_expired: Option<bool>,
 }
 
-impl MeteoraDammV2PropertiesResponse {
+impl PoolDetailMeteoraDammV2PropertiesResponse {
     /// Builds the response, evaluating the fee curve at `evaluated_at` — not a `From`, which
     /// would read the clock. A slot-activated curve is `None`: no current slot is read here.
     pub(super) fn build(p: MeteoraDammV2PoolProperties, evaluated_at: DateTime<Utc>) -> Self {

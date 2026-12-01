@@ -1,11 +1,13 @@
+mod provider_response;
+
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::TokenPrice;
 
-use super::price_provider_response::PriceProviderResponse;
 use crate::http::dto::schema::UnsignedDecimal;
+use provider_response::PriceProviderResponse;
 
 /// A token's latest price, in `TokenResponse`.
 #[derive(Debug, Serialize, ToSchema)]
@@ -31,3 +33,7 @@ impl From<TokenPrice> for TokenPriceResponse {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "tests/price_tests.rs"]
+mod tests;

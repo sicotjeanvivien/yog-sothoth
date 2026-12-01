@@ -1,7 +1,7 @@
 use rust_decimal::Decimal;
 use yog_core::domain::{MeteoraDammV2PoolProperties, PoolEntry, PoolValue};
 
-use super::{MeteoraDammV2PropertiesResponse, PoolDetailResponse};
+use super::{PoolDetailMeteoraDammV2PropertiesResponse, PoolDetailResponse};
 use crate::application::{PoolDetail, PoolProperties};
 use crate::testing::{make_pool, pk};
 
@@ -61,7 +61,7 @@ fn at(secs: i64) -> chrono::DateTime<chrono::Utc> {
 #[test]
 fn an_expired_scheduler_reports_its_floor_beside_the_genesis_tier() {
     let expired = at(1_785_180_416 + 144 * 600 + 86_400);
-    let r = MeteoraDammV2PropertiesResponse::build(scheduler_properties(), expired);
+    let r = PoolDetailMeteoraDammV2PropertiesResponse::build(scheduler_properties(), expired);
 
     // 500_000_000 − 144 × 3_194_444 = 40_000_064 → 400.00064 bps, to the digit.
     assert_eq!(
@@ -75,7 +75,7 @@ fn an_expired_scheduler_reports_its_floor_beside_the_genesis_tier() {
 #[test]
 fn a_live_scheduler_reports_a_fee_between_its_cliff_and_its_floor() {
     let mid = at(1_785_180_416 + 72 * 600);
-    let r = MeteoraDammV2PropertiesResponse::build(scheduler_properties(), mid);
+    let r = PoolDetailMeteoraDammV2PropertiesResponse::build(scheduler_properties(), mid);
 
     let fee = r.current_fee_bps.expect("a live curve has a current fee");
     assert!(
@@ -93,7 +93,7 @@ fn a_slot_activated_scheduler_reports_no_current_fee_rather_than_its_cliff() {
         s.activation_type = 0;
         s
     });
-    let r = MeteoraDammV2PropertiesResponse::build(props, at(1_785_180_416 + 86_400));
+    let r = PoolDetailMeteoraDammV2PropertiesResponse::build(props, at(1_785_180_416 + 86_400));
 
     assert_eq!(r.current_fee_bps, None);
     assert_eq!(r.fee_scheduler_expired, None);
@@ -104,7 +104,7 @@ fn a_constant_fee_reports_no_current_fee() {
     let mut props = scheduler_properties();
     props.base_fee_kind = Some("constant".to_string());
     props.fee_scheduler = None;
-    let r = MeteoraDammV2PropertiesResponse::build(props, at(1_785_180_416));
+    let r = PoolDetailMeteoraDammV2PropertiesResponse::build(props, at(1_785_180_416));
 
     assert_eq!(r.current_fee_bps, None);
     assert_eq!(r.fee_scheduler_expired, None);
@@ -119,7 +119,7 @@ fn a_curve_that_cannot_be_evaluated_silences_both_fields() {
         s.reduction_factor = s.cliff_fee_numerator;
         s
     });
-    let r = MeteoraDammV2PropertiesResponse::build(props, at(1_785_180_416 + 86_400));
+    let r = PoolDetailMeteoraDammV2PropertiesResponse::build(props, at(1_785_180_416 + 86_400));
 
     assert_eq!(r.current_fee_bps, None);
     assert_eq!(
