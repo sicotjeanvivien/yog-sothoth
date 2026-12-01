@@ -4,9 +4,11 @@ use solana_signature::Signature;
 use yog_core::Cursor;
 use yog_core::domain::{EventCursor, EventScope};
 
-use super::super::window_param::{DayWindowParam, EventsWindow, WeekWindowParam, WindowParam};
+use super::EventsWindow;
 use super::{EventsParams, ListEventsRequest};
 use crate::http::cursor::{EventCollection, encode_cursor};
+use crate::http::dto::request::swaps::{DayWindowParam, WeekWindowParam};
+use crate::http::dto::request::window_param::WindowParam;
 use crate::http::error::ApiError;
 
 fn query<W: EventsWindow>(query: &str) -> Option<EventsParams<W>> {
