@@ -63,5 +63,5 @@ impl From<Paired<RewardChangeEvent>> for RewardChangeEventResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/reward_change_event_tests.rs"]
+#[path = "tests/reward_changes_tests.rs"]
 mod tests;

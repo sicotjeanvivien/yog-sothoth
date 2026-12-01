@@ -64,5 +64,5 @@ impl From<Paired<PositionFeeClaimEvent>> for PositionFeeClaimEventResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/position_fee_claim_event_tests.rs"]
+#[path = "tests/position_fee_claims_tests.rs"]
 mod tests;

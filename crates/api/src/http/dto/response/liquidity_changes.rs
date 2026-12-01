@@ -85,5 +85,5 @@ impl From<Paired<LiquidityChangeEvent>> for LiquidityChangeEventResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/liquidity_change_event_tests.rs"]
+#[path = "tests/liquidity_changes_tests.rs"]
 mod tests;

@@ -66,5 +66,5 @@ impl From<Paired<RewardClaimEvent>> for RewardClaimEventResponse {
 }
 
 #[cfg(test)]
-#[path = "tests/reward_claim_event_tests.rs"]
+#[path = "tests/reward_claims_tests.rs"]
 mod tests;
