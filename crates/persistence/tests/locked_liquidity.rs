@@ -1,13 +1,14 @@
 //! The DAMM v2 locked liquidity (057): cp-amm's amounts of L, the vesting schedule, the permanent
-//! total, and the reading `yog-analytic` writes with the TVL.
+//! total, and the reading `yog-analytic` writes after the TVL.
 
 use chrono::{DateTime, Duration, DurationRound, Utc};
 use sqlx::PgPool;
 use sqlx::types::BigDecimal;
 use std::str::FromStr;
 use yog_core::domain::{
-    AnalyticRepository, Protocol, ProtocolTvlLookup, ProtocolTvlPart, TokenTvlLookup,
-    TokenTvlOrder, TvlMeasure, VestingUnlockLookup, VestingUnlockOrder, Window, last_closed_hour,
+    AnalyticRepository, LockedReading, Protocol, ProtocolTvlLookup, ProtocolTvlPart,
+    TokenTvlLookup, TokenTvlOrder, TvlMeasure, VestingUnlockLookup, VestingUnlockOrder, Window,
+    last_closed_hour,
 };
 use yog_persistence::{
     PgAnalyticRepository, PgProtocolTvlRepository, PgTokenTvlRepository, PgVestingUnlockRepository,
@@ -473,6 +474,10 @@ async fn the_reading_writes_the_locked_part_the_tokens_and_the_releases(pool: Pg
         repository.measure_tvl(hour, now).await.unwrap(),
         TvlMeasure::Measured
     );
+    assert_eq!(
+        repository.write_locked_reading(hour).await.unwrap(),
+        LockedReading::Written
+    );
 
     let (tvl, locked, permanent, vesting_usd, pools, unvalued): (
         BigDecimal, BigDecimal, BigDecimal, BigDecimal, i64, i64,
@@ -547,6 +552,10 @@ async fn the_reading_writes_the_locked_part_the_tokens_and_the_releases(pool: Pg
         repository.measure_tvl(next, now).await.unwrap(),
         TvlMeasure::Measured
     );
+    assert_eq!(
+        repository.write_locked_reading(next).await.unwrap(),
+        LockedReading::Written
+    );
     let buckets: Vec<(DateTime<Utc>, i64)> = sqlx::query_as(
         "SELECT bucket, COUNT(*) FROM analytic_vesting_unlocks GROUP BY bucket
          UNION ALL SELECT bucket, COUNT(*) FROM analytic_tvl_by_token GROUP BY bucket
@@ -603,6 +612,10 @@ async fn the_tokens_add_up_to_the_reading(pool: PgPool) {
         repository.measure_tvl(hour, now).await.unwrap(),
         TvlMeasure::Measured
     );
+    assert_eq!(
+        repository.write_locked_reading(hour).await.unwrap(),
+        LockedReading::Written
+    );
 
     let (tvl, locked, unvalued, tokens_tvl, tokens_locked, tokens): (
         BigDecimal,
@@ -629,11 +642,10 @@ async fn the_tokens_add_up_to_the_reading(pool: PgPool) {
     assert_eq!(tokens_locked, locked);
 }
 
-/// Mutation: the locked reading written after the TVL's commit, which a failure would split.
-#[sqlx::test]
-async fn a_failed_locked_reading_writes_no_tvl_either(pool: PgPool) {
+/// A pool half locked, and the analytic writer's repository.
+async fn one_locked_pool(pool: &PgPool) -> PgAnalyticRepository {
     locked_pool(
-        &pool,
+        pool,
         1,
         (FULL_RANGE.1, FULL_RANGE.2, FULL_RANGE.3),
         1,
@@ -642,26 +654,129 @@ async fn a_failed_locked_reading_writes_no_tvl_either(pool: PgPool) {
         FULL_RANGE_DEPOSIT,
     )
     .await;
-    let repository =
-        PgAnalyticRepository::new(setup_roles_and_connect_as(&pool, "yog_analytic").await);
+    PgAnalyticRepository::new(setup_roles_and_connect_as(pool, "yog_analytic").await)
+}
+
+/// The DAMM v2 TVL of `hour`: when it was measured, and its locked part.
+async fn tvl_at(pool: &PgPool, hour: DateTime<Utc>) -> (DateTime<Utc>, Option<BigDecimal>) {
+    sqlx::query_as(
+        "SELECT measured_at, locked_usd FROM analytic_protocol_tvl
+          WHERE protocol = 'meteora_damm_v2' AND bucket = $1",
+    )
+    .bind(hour)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+/// The hours the TVL by token holds.
+async fn token_buckets(pool: &PgPool) -> Vec<DateTime<Utc>> {
+    sqlx::query_scalar("SELECT DISTINCT bucket FROM analytic_tvl_by_token ORDER BY bucket")
+        .fetch_all(pool)
+        .await
+        .unwrap()
+}
+
+/// Mutation: the locked reading back in the TVL's transaction: its failure takes the hour's TVL.
+#[sqlx::test]
+async fn a_failed_locked_reading_leaves_the_tvl_written(pool: PgPool) {
+    let repository = one_locked_pool(&pool).await;
     sqlx::query("REVOKE INSERT ON analytic_tvl_by_token FROM yog_analytic")
         .execute(&pool)
         .await
         .unwrap();
     let now = now();
+    let hour = last_closed_hour(now);
 
-    assert!(
-        repository
-            .measure_tvl(last_closed_hour(now), now)
-            .await
-            .is_err()
+    assert_eq!(
+        repository.measure_tvl(hour, now).await.unwrap(),
+        TvlMeasure::Measured
     );
+    assert!(repository.write_locked_reading(hour).await.is_err());
 
-    let readings: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM analytic_protocol_tvl")
-        .fetch_one(&pool)
+    assert_eq!(tvl_at(&pool, hour).await, (now, None));
+}
+
+/// Mutations: a reading that fails over an hour already measured, or measures it again, or dated
+/// at its own instant: the hour's TVL would be lost or moved, or a release before the retry lost.
+#[sqlx::test]
+async fn a_reading_tried_again_completes_the_tvl_it_failed(pool: PgPool) {
+    let repository = one_locked_pool(&pool).await;
+    sqlx::query("REVOKE INSERT ON analytic_tvl_by_token FROM yog_analytic")
+        .execute(&pool)
         .await
         .unwrap();
-    assert_eq!(readings.0, 0);
+    let now = now();
+    let measured = now - Duration::minutes(10);
+    // Between the TVL and the retry: past for a reading dated at its own instant.
+    let cliff = (now - Duration::minutes(5)).timestamp();
+    vesting(&pool, &pk(1).to_string(), 0, (cliff, 86_400, 10, 5, 40)).await;
+    let hour = last_closed_hour(measured);
+    repository.measure_tvl(hour, measured).await.unwrap();
+    assert!(repository.write_locked_reading(hour).await.is_err());
+    sqlx::query("GRANT INSERT ON analytic_tvl_by_token TO yog_analytic")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        repository.measure_tvl(hour, now).await.unwrap(),
+        TvlMeasure::AlreadyMeasured
+    );
+    assert_eq!(
+        repository.write_locked_reading(hour).await.unwrap(),
+        LockedReading::Written
+    );
+
+    let (measured_at, locked) = tvl_at(&pool, hour).await;
+    assert_eq!(measured_at, measured);
+    assert!(locked.is_some());
+    assert_eq!(token_buckets(&pool).await, [hour]);
+    let first: DateTime<Utc> =
+        sqlx::query_scalar("SELECT min(unlocks_at) FROM analytic_vesting_unlocks")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(first.timestamp(), cliff);
+}
+
+/// Mutation: the reading without its guard on a reading already written: every cycle of the
+/// hour would replace the tokens and the releases again.
+#[sqlx::test]
+async fn a_reading_already_written_is_not_written_again(pool: PgPool) {
+    let repository = one_locked_pool(&pool).await;
+    let now = now();
+    let hour = last_closed_hour(now);
+    repository.measure_tvl(hour, now).await.unwrap();
+    repository.write_locked_reading(hour).await.unwrap();
+    sqlx::query("DELETE FROM analytic_tvl_by_token")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        repository.write_locked_reading(hour).await.unwrap(),
+        LockedReading::AlreadyWritten
+    );
+    assert!(token_buckets(&pool).await.is_empty());
+}
+
+/// Mutation: the reading without its guard on an hour without TVL: it would replace the last
+/// reading's tokens and releases with an hour no reading completes.
+#[sqlx::test]
+async fn a_reading_without_its_tvl_writes_nothing(pool: PgPool) {
+    let repository = one_locked_pool(&pool).await;
+    let now = now();
+    let hour = last_closed_hour(now);
+    repository.measure_tvl(hour, now).await.unwrap();
+    repository.write_locked_reading(hour).await.unwrap();
+
+    let next = hour + Duration::hours(1);
+    assert_eq!(
+        repository.write_locked_reading(next).await.unwrap(),
+        LockedReading::WithoutTvl
+    );
+    assert_eq!(token_buckets(&pool).await, [hour]);
 }
 
 /// One reading of DAMM v2 at `bucket`, measured at `measured_at`, its locked part `locked` or not.
@@ -896,6 +1011,13 @@ async fn one_position_releasing_twice_at_once_is_one_row(pool: PgPool) {
             .await
             .unwrap(),
         TvlMeasure::Measured
+    );
+    assert_eq!(
+        repository
+            .write_locked_reading(last_closed_hour(now))
+            .await
+            .unwrap(),
+        LockedReading::Written
     );
 
     let rows: Vec<(String, BigDecimal)> =

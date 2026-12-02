@@ -14,7 +14,7 @@ into `analytic_pool_5min`, then each of its liquidity moves into
 `analytic_protocol_position_changes_hourly`; measures the TVL of every protocol into
 `analytic_protocol_tvl`, and the part of it the pools discovered in each window
 hold into `analytic_protocol_tvl_discovered`; and freezes each hour ten minutes after its close,
-writing then the distinct pools and the tokens of every window ending at it. With the TVL,
+writing then the distinct pools and the tokens of every window ending at it. After the TVL,
 it writes the DAMM v2 liquidity locked, the TVL by token and the vesting releases to come.
 A tranche is valued once, a frozen hour never written again.
 
@@ -182,18 +182,24 @@ in `persistence` (`repositories/analytic.rs`).
   that paid less than $1 for it witnessing nothing. The
   pools Meteora holds that never emitted an event since are out of it: a limit of
   observation, which grows the figure as dormant pools wake.
-- **Locked liquidity**: with each TVL, in its transaction, one statement
+- **Locked liquidity**: after each TVL, in its own transaction, so that its failure costs the hour
+  nothing but itself: the last closed hour, unless its TVL holds it already or it has no TVL, and
+  again at each cycle of the hour when it failed. Its seconds-counted schedules and its releases are judged at the
+  TVL's instant (`measured_at`), which the API gives as theirs, its slot-counted schedules at the slot last
+  read when it runs; its amounts come from the pools' state and stock
+  prices of the reading — seconds after the TVL, up to an hour on a retry — the past being unreadable. One statement
   (`meteora_damm_v2_locked_reading.sql`) over `yog_damm_v2_pool_locked_liquidity` (057), computed once: the
   DAMM v2 liquidity locked at the measure, permanent — the greater of the account's total and the last lock's —
   and vesting, judged on cp-amm's schedule in the pool's own unit (seconds, or the slot the indexer last read
   from its RPC, in `network_status`); converted
-  from L by cp-amm's formulas and valued at the TVL's stock prices. A pool is valued when a side is and its
+  from L by cp-amm's formulas and valued at the reading's stock prices. A pool is valued when a side is and its
   vesting known; otherwise, or compounding, or its range unread, it is counted apart (`pools_locked_unvalued`).
   The same statement replaces the TVL by token of the last reading (`analytic_tvl_by_token`: every token with
   a valued side, its pools counted valued or not) and the vesting releases of the next 30 days
   (`analytic_vesting_unlocks`, one row per position and instant, its schedules' releases summed, at the
   reading's prices; none for a slot-counted schedule, whose instant would be an estimate), and the first
-  vesting observed (`vesting_covered_since`).
+  vesting observed (`vesting_covered_since`). An hour that passes without it keeps its TVL, its locked part
+  `null`, and is signalled lost (*Signals*).
 - **Discovered part**: with each TVL, for every window — 24 h, 7 and 30 days — the
   TVL of the pools first seen since the window's start point was last measured (its
   `from` when there is none) whose `initialize_pool` was not observed. Such a
@@ -260,13 +266,17 @@ lock fails with its reason rather than holding the next ones.
 
 - **Healthchecks.io**: a success after every written cycle whose TVL measure did
   not fail, a `/fail` with the error after a failed cycle or a failed measure. A failed cycle is logged, counted and skipped; the
-  next tick tries again. A stopped daemon is the silence the check notices.
+  next tick tries again. A failed locked reading is logged and counted, not signalled: the next cycle tries
+  again. A last closed hour left without it once the next one closes is lost: one `/fail` naming it
+  (`locked reading lost: <hour>`, `… had no TVL` when its last try found the hour without one), before any other — a daemon
+  restarted at that moment forgets it. A stopped daemon is the silence the check notices.
 - **Prometheus**, on `:9000/metrics` (host port 9003 in `docker-compose.yml`):
   `yog_analytic_cycles_total{outcome=written|failed}`,
   `yog_analytic_cycle_duration_seconds`, `yog_analytic_hours_frozen_total`,
   `yog_analytic_tvl_measures_total{outcome=measured|failed}` (an hour found measured
-  counts nothing), `yog_analytic_tvl_measure_duration_seconds`,
-  `yog_analytic_heartbeat_failures_total`.
+  counts nothing), `yog_analytic_tvl_measure_duration_seconds` — the TVL and its discovered part —,
+  `yog_analytic_locked_readings_total{outcome=written|failed}` (an hour found read, or without TVL, counts
+  nothing), `yog_analytic_locked_reading_duration_seconds`, `yog_analytic_heartbeat_failures_total`.
 
 ## Deploying
 

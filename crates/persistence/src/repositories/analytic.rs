@@ -1,6 +1,6 @@
 //! Postgres implementation of [`AnalyticRepository`]: one transaction per cycle, whose only
-//! per-protocol parts are each protocol's tranches, liquidity, rotation runs and births, and
-//! one per TVL measure.
+//! per-protocol parts are each protocol's tranches, liquidity, rotation runs and births, one per
+//! TVL measure, and one per locked reading.
 //!
 //! [`AnalyticRepository`]: yog_core::domain::AnalyticRepository
 
@@ -13,8 +13,8 @@ use sqlx::{PgExecutor, PgPool, Postgres, Transaction, postgres::types::PgInterva
 use yog_core::{
     RepositoryResult,
     domain::{
-        AnalyticProgress, AnalyticRepository, CycleOutcome, CycleWrite, Protocol, TRANCHE,
-        TvlMeasure, Window,
+        AnalyticProgress, AnalyticRepository, CycleOutcome, CycleWrite, LockedReading, Protocol,
+        TRANCHE, TvlMeasure, Window,
     },
 };
 
@@ -111,15 +111,20 @@ impl AnalyticRepository for PgAnalyticRepository {
             return Ok(TvlMeasure::AlreadyMeasured);
         }
         meteora_damm_v2::measure_discovered_tvl(&mut tx, hour).await?;
-        meteora_damm_v2::write_locked_reading(
+        tx.commit().await.map_err(map_sqlx_error)?;
+        Ok(TvlMeasure::Measured)
+    }
+
+    async fn write_locked_reading(&self, hour: DateTime<Utc>) -> RepositoryResult<LockedReading> {
+        let mut tx = self.pool.begin().await.map_err(map_sqlx_error)?;
+        let reading = meteora_damm_v2::write_locked_reading(
             &mut tx,
             hour,
-            at,
             interval_of(Window::Month.duration()),
         )
         .await?;
         tx.commit().await.map_err(map_sqlx_error)?;
-        Ok(TvlMeasure::Measured)
+        Ok(reading)
     }
 }
 
@@ -473,7 +478,7 @@ async fn measure_tvl(
           JOIN pools p ON p.pool_address = t.pool_address
          WHERE NOT EXISTS (SELECT 1 FROM analytic_protocol_tvl WHERE bucket = $1)
          GROUP BY p.protocol
-        -- ⚠️ Reached only by a concurrent measure of the same hour: the last one written stays.
+        -- ⚠️ Reached only by a concurrent measure of the same hour.
         ON CONFLICT (protocol, bucket) DO UPDATE SET
             tvl_usd        = EXCLUDED.tvl_usd,
             pools_priced   = EXCLUDED.pools_priced,

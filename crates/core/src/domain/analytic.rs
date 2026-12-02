@@ -1,5 +1,6 @@
 mod cycle;
 mod frozen_period;
+mod locked_reading;
 mod protocol_bucket;
 mod repository;
 mod rotation_run;
@@ -11,6 +12,7 @@ pub use cycle::{
     AnalyticProgress, CycleOutcome, CycleWrite, FREEZE_MARGIN, MAX_HOURS_PER_CYCLE, TRANCHE,
 };
 pub use frozen_period::{FrozenHours, FrozenPeriod};
+pub use locked_reading::LockedReading;
 pub use protocol_bucket::ProtocolBucket;
 pub use repository::AnalyticRepository;
 pub use rotation_run::{QUOTED_MINTS, RUN_GAP, RUN_ROTATION};

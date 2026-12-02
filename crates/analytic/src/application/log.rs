@@ -43,6 +43,18 @@ pub(super) fn tvl_failed(hour: DateTime<Utc>, error: &RepositoryError, elapsed: 
     error!(hour = %hour, error = %error, secs = elapsed.as_secs_f64(), "TVL measure failed");
 }
 
+pub(super) fn locked_written(hour: DateTime<Utc>, elapsed: Duration) {
+    info!(hour = %hour, secs = elapsed.as_secs_f64(), "locked reading written");
+}
+
+pub(super) fn locked_failed(hour: DateTime<Utc>, error: &RepositoryError, elapsed: Duration) {
+    error!(hour = %hour, error = %error, secs = elapsed.as_secs_f64(), "locked reading failed");
+}
+
+pub(super) fn locked_lost(hour: DateTime<Utc>, without_tvl: bool) {
+    error!(hour = %hour, without_tvl, "locked reading lost: the hour passed without it");
+}
+
 pub(super) fn stopped() {
     info!("shutdown requested — analytic writer stopped");
 }

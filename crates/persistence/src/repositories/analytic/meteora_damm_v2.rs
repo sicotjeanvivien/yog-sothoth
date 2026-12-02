@@ -7,7 +7,7 @@ use chrono::{DateTime, Utc};
 use sqlx::{Postgres, Transaction, postgres::types::PgInterval};
 use yog_core::{
     RepositoryResult,
-    domain::{Protocol, QUOTED_MINTS, RUN_GAP, RUN_ROTATION},
+    domain::{LockedReading, Protocol, QUOTED_MINTS, RUN_GAP, RUN_ROTATION},
 };
 
 use super::{interval_of, windows};
@@ -249,20 +249,35 @@ pub(super) async fn measure_discovered_tvl(
     Ok(())
 }
 
-/// The liquidity locked at `at`, in the reading of `hour`: the protocol's figures, every
-/// protocol's tokens, and the vesting releases within `horizon`, the last two replacing the last
-/// reading's. One statement, so the pools' locked liquidity is computed once.
+/// The liquidity locked when `hour`'s TVL was measured, in its reading: the protocol's figures,
+/// every protocol's tokens, and the vesting releases within `horizon`, the last two replacing the
+/// last reading's. One statement, so the pools' locked liquidity is computed once.
 pub(super) async fn write_locked_reading(
     tx: &mut Transaction<'static, Postgres>,
     hour: DateTime<Utc>,
-    at: DateTime<Utc>,
     horizon: PgInterval,
-) -> RepositoryResult<()> {
+) -> RepositoryResult<LockedReading> {
     // ⚠️ Two measures at once would each empty what the other has not written yet.
     sqlx::query!("LOCK TABLE analytic_tvl_by_token, analytic_vesting_unlocks IN EXCLUSIVE MODE")
         .execute(&mut **tx)
         .await
         .map_err(map_sqlx_error)?;
+    // ⚠️ After the lock: a reading committed while this one waited is seen, and not written twice.
+    let tvl = sqlx::query!(
+        r#"SELECT measured_at, locked_usd IS NOT NULL AS "read!" FROM analytic_protocol_tvl
+            WHERE protocol = $1 AND bucket = $2"#,
+        Protocol::MeteoraDammV2.as_str(),
+        hour,
+    )
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(map_sqlx_error)?;
+    let at = match tvl {
+        None => return Ok(LockedReading::WithoutTvl),
+        Some(tvl) if tvl.read => return Ok(LockedReading::AlreadyWritten),
+        // ⚠️ The TVL's instant, not now: the API reads the releases from it.
+        Some(tvl) => tvl.measured_at,
+    };
     sqlx::query!("DELETE FROM analytic_tvl_by_token")
         .execute(&mut **tx)
         .await
@@ -281,5 +296,5 @@ pub(super) async fn write_locked_reading(
     .fetch_one(&mut **tx)
     .await
     .map_err(map_sqlx_error)?;
-    Ok(())
+    Ok(LockedReading::Written)
 }

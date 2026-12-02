@@ -28,7 +28,8 @@ core/src/
 │   │                       and which hours it freezes; AnalyticRepository;
 │   │                       Window, FrozenPeriod and TranchePeriod — what a measure is read over,
 │   │                       ProtocolBucket — one bucket of a series; TvlMeasure and the hour
-│   │                       it is written to; rotation_run.rs — the run's two thresholds and
+│   │                       it is written to; LockedReading, what the locked reading of that
+│   │                       hour did; rotation_run.rs — the run's two thresholds and
 │   │                       quoted mints)
 │   ├── swap_activity/     (SwapActivity, by protocol and by pool — SwapActivityLookup;
 │   │                       SwapActivityPart, the part only one protocol has)

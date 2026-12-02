@@ -21,12 +21,14 @@ const PROGRESS: AnalyticProgress = AnalyticProgress {
     last_tranche: None,
 };
 
-/// Answers `progress` and `tvl` as scripted, writes every cycle unless `refusal` is set,
-/// and keeps the cycles and the TVL measures it was asked for.
+/// Answers `progress`, `tvl` and `locked` as scripted, writes every cycle unless `refusal` is
+/// set, and keeps the cycles, the TVL measures and the locked readings it was asked for.
 struct ScriptedRepository {
     progress: RepositoryResult<AnalyticProgress>,
     refusal: Option<RepositoryError>,
     tvl: RepositoryResult<TvlMeasure>,
+    locked: Mutex<RepositoryResult<LockedReading>>,
+    readings: Mutex<Vec<DateTime<Utc>>>,
     cycles: Mutex<Vec<CycleWrite>>,
     /// When each cycle returned, by the wall clock.
     cycles_done: Mutex<Vec<DateTime<Utc>>>,
@@ -61,6 +63,11 @@ impl AnalyticRepository for ScriptedRepository {
         self.measures.lock().unwrap().push((hour, at));
         self.tvl.clone()
     }
+
+    async fn write_locked_reading(&self, hour: DateTime<Utc>) -> RepositoryResult<LockedReading> {
+        self.readings.lock().unwrap().push(hour);
+        self.locked.lock().unwrap().clone()
+    }
 }
 
 type Scripted = (
@@ -85,6 +92,8 @@ fn measuring(
         progress,
         refusal,
         tvl,
+        locked: Mutex::new(Ok(LockedReading::Written)),
+        readings: Mutex::new(Vec::new()),
         cycles: Mutex::new(Vec::new()),
         cycles_done: Mutex::new(Vec::new()),
         measures: Mutex::new(Vec::new()),
@@ -111,7 +120,7 @@ async fn a_cycle_writes_what_the_plan_says_and_signals_success() {
         last_frozen: Some(at(10, 0)),
         last_tranche: Some(at(10, 55)),
     };
-    let (worker, repository, heartbeat) = worker(Ok(progress), None);
+    let (mut worker, repository, heartbeat) = worker(Ok(progress), None);
 
     worker.run_cycle(at(12, 30)).await.unwrap();
 
@@ -125,7 +134,7 @@ async fn a_cycle_writes_what_the_plan_says_and_signals_success() {
 #[tokio::test]
 async fn a_failed_write_signals_its_error() {
     let refused = RepositoryError::Backend("permission denied for table signals".into());
-    let (worker, _, heartbeat) = worker(Ok(PROGRESS), Some(refused));
+    let (mut worker, _, heartbeat) = worker(Ok(PROGRESS), Some(refused));
 
     assert!(worker.run_cycle(at(12, 30)).await.is_err());
 
@@ -143,7 +152,7 @@ async fn a_failed_write_signals_its_error() {
 #[tokio::test]
 async fn an_unreadable_progress_writes_nothing_and_signals_failure() {
     let unreachable = RepositoryError::Timeout("pool timed out".into());
-    let (worker, repository, heartbeat) = worker(Err(unreachable), None);
+    let (mut worker, repository, heartbeat) = worker(Err(unreachable), None);
 
     assert!(worker.run_cycle(at(12, 30)).await.is_err());
 
@@ -156,7 +165,7 @@ async fn an_unreadable_progress_writes_nothing_and_signals_failure() {
 #[tokio::test]
 async fn a_failed_cycle_still_measures_the_last_closed_hour() {
     let refused = RepositoryError::Backend("canceling statement due to statement timeout".into());
-    let (worker, repository, _) = worker(Ok(PROGRESS), Some(refused));
+    let (mut worker, repository, _) = worker(Ok(PROGRESS), Some(refused));
 
     assert!(worker.run_cycle(at(12, 30)).await.is_err());
 
@@ -170,7 +179,7 @@ async fn a_failed_cycle_still_measures_the_last_closed_hour() {
 /// after it, minutes early.
 #[tokio::test]
 async fn the_measure_is_dated_after_the_cycle() {
-    let (worker, repository, _) = worker(Ok(PROGRESS), None);
+    let (mut worker, repository, _) = worker(Ok(PROGRESS), None);
 
     worker.run_cycle(at(12, 30)).await.unwrap();
 
@@ -185,7 +194,7 @@ async fn the_measure_is_dated_after_the_cycle() {
 async fn a_failed_measure_alone_signals_its_error() {
     let refused =
         RepositoryError::Backend("permission denied for table analytic_protocol_tvl".into());
-    let (worker, _, heartbeat) = measuring(Ok(PROGRESS), None, Err(refused));
+    let (mut worker, _, heartbeat) = measuring(Ok(PROGRESS), None, Err(refused));
 
     assert!(worker.run_cycle(at(12, 30)).await.is_ok());
 
@@ -201,9 +210,127 @@ async fn a_failed_measure_alone_signals_its_error() {
 /// Against an hour already measured taken for a failure: eleven cycles an hour would alarm.
 #[tokio::test]
 async fn an_hour_already_measured_signals_success() {
-    let (worker, _, heartbeat) = measuring(Ok(PROGRESS), None, Ok(TvlMeasure::AlreadyMeasured));
+    let (mut worker, _, heartbeat) = measuring(Ok(PROGRESS), None, Ok(TvlMeasure::AlreadyMeasured));
 
     worker.run_cycle(at(12, 30)).await.unwrap();
 
     assert_eq!(signals(&heartbeat), ["success"]);
+}
+
+/// The worker with `locked` as the repository's answer to every locked reading.
+fn reading(locked: RepositoryResult<LockedReading>) -> Scripted {
+    let scripted = worker(Ok(PROGRESS), None);
+    *scripted.1.locked.lock().unwrap() = locked;
+    scripted
+}
+
+/// An hour long closed, left unread by an earlier cycle.
+fn unread_at_nine(without_tvl: bool) -> Option<UnreadHour> {
+    Some(UnreadHour {
+        hour: at(9, 0),
+        without_tvl,
+    })
+}
+
+/// Against the reading of another hour than the measure's: it would complete a TVL it was not
+/// read with.
+#[tokio::test]
+async fn the_locked_reading_follows_the_measure_of_its_hour() {
+    let (mut worker, repository, _) = reading(Ok(LockedReading::Written));
+
+    worker.run_cycle(at(12, 30)).await.unwrap();
+
+    let (hour, _) = repository.measures.lock().unwrap()[0];
+    assert_eq!(*repository.readings.lock().unwrap(), [hour]);
+}
+
+/// Against a failed reading signalled: under load, every cycle of the hour would alarm for a
+/// reading the next one may still write.
+#[tokio::test]
+async fn a_failed_locked_reading_alone_signals_success() {
+    let refused = RepositoryError::Timeout("canceling statement due to statement timeout".into());
+    let (mut worker, _, heartbeat) = reading(Err(refused));
+
+    worker.run_cycle(at(12, 30)).await.unwrap();
+
+    assert_eq!(signals(&heartbeat), ["success"]);
+    assert!(worker.unread_hour.is_some_and(|unread| !unread.without_tvl));
+}
+
+/// Against a reading written or found written that leaves its hour unread: the next hour would
+/// signal a loss that did not happen.
+#[tokio::test]
+async fn a_reading_written_or_found_leaves_no_hour_unread() {
+    for locked in [LockedReading::Written, LockedReading::AlreadyWritten] {
+        let (mut worker, _, _) = reading(Ok(locked));
+        worker.unread_hour = Some(UnreadHour {
+            hour: last_closed_hour(Utc::now()),
+            without_tvl: false,
+        });
+
+        worker.run_cycle(at(12, 30)).await.unwrap();
+
+        assert!(worker.unread_hour.is_none(), "{locked:?}");
+    }
+}
+
+/// Against an hour without a TVL taken for a reading that failed: the loss would not say the
+/// hour lost its TVL too.
+#[tokio::test]
+async fn an_hour_without_its_tvl_stays_unread_as_such() {
+    let (mut worker, _, heartbeat) = reading(Ok(LockedReading::WithoutTvl));
+
+    worker.run_cycle(at(12, 30)).await.unwrap();
+
+    assert_eq!(signals(&heartbeat), ["success"]);
+    assert!(worker.unread_hour.is_some_and(|unread| unread.without_tvl));
+}
+
+/// Against the loss signalled at every cycle after it, or never forgotten: the check would stay
+/// down for an hour already lost.
+#[tokio::test]
+async fn an_hour_left_unread_signals_its_loss_once() {
+    let (mut worker, _, heartbeat) = reading(Ok(LockedReading::Written));
+    worker.unread_hour = unread_at_nine(false);
+
+    worker.run_cycle(at(12, 30)).await.unwrap();
+    worker.run_cycle(at(12, 35)).await.unwrap();
+
+    assert_eq!(
+        signals(&heartbeat),
+        [
+            "failure: locked reading lost: 2026-01-15 09:00:00 UTC",
+            "success"
+        ]
+    );
+}
+
+/// Against a loss that drops what its hour lacked: a lost TVL would read as a lost reading.
+#[tokio::test]
+async fn an_hour_lost_without_its_tvl_says_so() {
+    let (mut worker, _, heartbeat) = reading(Ok(LockedReading::Written));
+    worker.unread_hour = unread_at_nine(true);
+
+    worker.run_cycle(at(12, 30)).await.unwrap();
+
+    assert_eq!(
+        signals(&heartbeat),
+        ["failure: locked reading lost: 2026-01-15 09:00:00 UTC had no TVL"]
+    );
+}
+
+/// Against the loss signalled after the cycle's failure: signalled once, it would never reach
+/// the alarm while the cycle fails.
+#[tokio::test]
+async fn a_loss_is_signalled_before_a_failed_cycle() {
+    let refused = RepositoryError::Backend("permission denied for table analytic_hours".into());
+    let (mut worker, _, heartbeat) = worker(Ok(PROGRESS), Some(refused));
+    worker.unread_hour = unread_at_nine(false);
+
+    assert!(worker.run_cycle(at(12, 30)).await.is_err());
+
+    assert_eq!(
+        signals(&heartbeat),
+        ["failure: locked reading lost: 2026-01-15 09:00:00 UTC"]
+    );
 }
