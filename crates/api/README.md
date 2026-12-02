@@ -79,7 +79,9 @@ api/src/
 │   ├── state.rs           ← AppState — what every handler reads through `State`
 │   └── error.rs           ← ApiError, IntoResponse (RFC 9457, 503 + Retry-After)
 ├── testing.rs             ← test-only: the head of testing/, re-exporting what the tests read
-├── testing/               ← test-only: one file per mock or fixture, named after it
+├── testing/               ← test-only: one file per mock or fixture, named after it;
+│                            the parts of one whole share a file (router.rs,
+│                            counters.rs, frozen_hours.rs…)
 └── main.rs
 ```
 

@@ -72,7 +72,7 @@ export const RELEASES: readonly Release[] = [
             technical: true,
           },
           {
-            text: "The API's test doubles and fixtures hold one file each, named after them; the tests are unchanged.",
+            text: "The API's test doubles and fixtures are split into one file per subject; the tests are unchanged.",
             technical: true,
           },
         ],
