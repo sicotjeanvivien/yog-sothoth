@@ -81,7 +81,7 @@ async fn the_business_routes_are_mounted() {
     }
 }
 
-/// The control: both new routes reach their handlers, and answer an empty page before a reading.
+/// The control: both routes reach their handlers, and answer an empty page before a reading.
 #[tokio::test]
 async fn the_locked_liquidity_routes_are_mounted() {
     for uri in [

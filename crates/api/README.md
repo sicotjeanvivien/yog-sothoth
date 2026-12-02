@@ -57,7 +57,7 @@ api/src/
 ├── http/
 │   ├── handlers/          ← one folder per collection, one file per cut (swaps/list.rs,
 │   │                        swaps/totals.rs, tvl/reading.rs…); a resource with a single
-│   │                        route is a file (signals.rs); its router tests beside it
+│   │                        cut is a file (signals.rs); its router tests beside it
 │   ├── dto/request/       ← query/path DTOs, validated before any DB call
 │   ├── dto/response/      ← wire shapes, decoupled from the domain
 │   ├── dto/schema.rs      ← the wire forms the contract names (UnsignedDecimal, Count…)

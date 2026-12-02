@@ -59,8 +59,8 @@ async fn known_pool(state: &AppState, raw: &str) -> Result<yog_core::domain::Poo
         .ok_or_else(|| ApiError::NotFound(format!("pool not found: {address}")))
 }
 
-/// The claims of positions' fees and rewards, valued by yog-analytic: a protocol's totals and
-/// series. Their coverage starts at the first tranche their writer valued.
+/// The claims of positions' fees and rewards, valued by yog-analytic. Their coverage starts at the
+/// first tranche their writer valued.
 async fn get_claim_totals(
     state: &AppState,
     protocol: &str,
