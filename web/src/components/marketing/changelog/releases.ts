@@ -68,7 +68,7 @@ export const RELEASES: readonly Release[] = [
             technical: true,
           },
           {
-            text: "The price cursor of a token has a round-trip test: its two dates swapped no longer pass unnoticed.",
+            text: "The price cursor of a token has a round-trip test.",
             technical: true,
           },
         ],
