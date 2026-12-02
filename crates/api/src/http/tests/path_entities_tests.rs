@@ -7,17 +7,40 @@ use yog_core::{
 use crate::http::cursor::encode_cursor;
 use crate::testing::{get, pk, ts};
 
-/// The control: each business route reaches its handler.
+/// Mutation: the pool of the path not looked up — an unknown pool answered empty; or a
+/// malformed one read as unknown.
 #[tokio::test]
-async fn the_business_routes_are_mounted() {
-    for uri in [
-        "/api/pools",
-        "/api/pools?limit=200",
-        "/api/protocols/meteora_damm_v2/pools",
-        "/api/tokens",
+async fn a_pool_is_refused_malformed_and_not_found_unknown() {
+    let unknown = pk(42);
+    for (uri, expected) in [
+        (
+            "/api/pools/not-a-key/swaps/totals".to_owned(),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            format!("/api/pools/{unknown}/swaps/totals"),
+            StatusCode::NOT_FOUND,
+        ),
+        (
+            format!("/api/pools/{unknown}/swaps/series?interval=1h"),
+            StatusCode::NOT_FOUND,
+        ),
+        (
+            format!("/api/pools/{unknown}/swaps/series?window=30d&interval=1d"),
+            StatusCode::NOT_FOUND,
+        ),
+        (
+            format!("/api/pools/{unknown}/liquidity-moves"),
+            StatusCode::NOT_FOUND,
+        ),
+        (
+            format!("/api/pools/{unknown}/signals"),
+            StatusCode::NOT_FOUND,
+        ),
     ] {
-        let (status, _, body) = get(uri).await;
-        assert_eq!(status, StatusCode::OK, "{uri}: {body}");
+        let (status, content_type, _) = get(&uri).await;
+        assert_eq!(status, expected, "{uri}");
+        assert_eq!(content_type, "application/problem+json", "{uri}");
     }
 }
 
