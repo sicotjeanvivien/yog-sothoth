@@ -38,3 +38,7 @@ pub(crate) fn decode_token_price_cursor(
         fetched_at: parse_rfc3339(&wire.fetched_at)?,
     })
 }
+
+#[cfg(test)]
+#[path = "tests/token_price_tests.rs"]
+mod tests;
