@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT locked_usd IS NOT NULL AS \"read!\" FROM analytic_protocol_tvl\n            WHERE protocol = $1 AND bucket = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "read!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c8723c139feebae140200a46647aba604c226868f16d3ff2486495ae17c93824"
+}

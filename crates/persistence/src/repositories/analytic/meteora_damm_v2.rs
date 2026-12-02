@@ -7,7 +7,7 @@ use chrono::{DateTime, Utc};
 use sqlx::{Postgres, Transaction, postgres::types::PgInterval};
 use yog_core::{
     RepositoryResult,
-    domain::{Protocol, QUOTED_MINTS, RUN_GAP, RUN_ROTATION},
+    domain::{LockedReading, Protocol, QUOTED_MINTS, RUN_GAP, RUN_ROTATION},
 };
 
 use super::{interval_of, windows};
@@ -257,12 +257,27 @@ pub(super) async fn write_locked_reading(
     hour: DateTime<Utc>,
     at: DateTime<Utc>,
     horizon: PgInterval,
-) -> RepositoryResult<()> {
+) -> RepositoryResult<LockedReading> {
     // ⚠️ Two measures at once would each empty what the other has not written yet.
     sqlx::query!("LOCK TABLE analytic_tvl_by_token, analytic_vesting_unlocks IN EXCLUSIVE MODE")
         .execute(&mut **tx)
         .await
         .map_err(map_sqlx_error)?;
+    // ⚠️ After the lock: a reading committed while this one waited is seen, and not written twice.
+    let read = sqlx::query_scalar!(
+        r#"SELECT locked_usd IS NOT NULL AS "read!" FROM analytic_protocol_tvl
+            WHERE protocol = $1 AND bucket = $2"#,
+        Protocol::MeteoraDammV2.as_str(),
+        hour,
+    )
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(map_sqlx_error)?;
+    match read {
+        None => return Ok(LockedReading::WithoutTvl),
+        Some(true) => return Ok(LockedReading::AlreadyWritten),
+        Some(false) => {}
+    }
     sqlx::query!("DELETE FROM analytic_tvl_by_token")
         .execute(&mut **tx)
         .await
@@ -281,5 +296,5 @@ pub(super) async fn write_locked_reading(
     .fetch_one(&mut **tx)
     .await
     .map_err(map_sqlx_error)?;
-    Ok(())
+    Ok(LockedReading::Written)
 }

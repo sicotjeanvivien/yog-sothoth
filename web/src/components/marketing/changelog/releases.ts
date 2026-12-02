@@ -40,6 +40,14 @@ export const RELEASES: readonly Release[] = [
         kind: "fixes",
         items: [
           {
+            text: "An hour of TVL is no longer lost when the reading of its locked liquidity runs out of time: the two are written apart, the locked part retried at every cycle of the hour.",
+            technical: false,
+          },
+          {
+            text: "yog-analytic counts the locked reading apart (yog_analytic_locked_readings_total{outcome=written|failed}, yog_analytic_locked_reading_duration_seconds), and yog_analytic_tvl_measure_* now count the TVL alone. The Healthchecks.io check fails once per hour that passes without its locked reading, and no longer on a reading retried.",
+            technical: true,
+          },
+          {
             text: "/api/swaps/series and /api/protocols/{protocol}/swaps/series: the totals per bucket, an array, are renamed from total to bucketTotals, and total is now one object on every route that carries it. A client generated from the contract must be regenerated.",
             technical: true,
           },
