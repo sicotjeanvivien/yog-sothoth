@@ -1,4 +1,5 @@
-//! Unit tests for the envelopes that add a `total`: two protocols, which the prod does not have.
+//! Unit tests for the envelopes that add a `total` or `bucketTotals`: two protocols, which the prod
+//! does not have.
 
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
@@ -103,11 +104,11 @@ fn the_damm_v2_split_is_in_its_row_never_in_total() {
     ))
     .unwrap();
     assert_eq!(body["items"][0]["meteoraDammV2"], block);
-    assert_eq!(body["total"][0].get("meteoraDammV2"), None);
+    assert_eq!(body["bucketTotals"][0].get("meteoraDammV2"), None);
 }
 
 /// Mutation: a `total` dropped from its envelope, or read off one row: under one protocol the two
-/// would look alike.
+/// would look alike — or kept beside `bucketTotals` on a series.
 #[test]
 fn each_envelope_sums_its_protocols_in_total() {
     let swaps = BOTH.map(|protocol| ProtocolSwapActivity {
@@ -145,8 +146,9 @@ fn each_envelope_sums_its_protocols_in_total() {
         measured(series.to_vec()),
     ))
     .unwrap();
-    assert_eq!(body["total"].as_array().map(Vec::len), Some(1));
-    assert_eq!(body["total"][0]["volumeUsd"], json!("20"));
+    assert_eq!(body["bucketTotals"].as_array().map(Vec::len), Some(1));
+    assert_eq!(body["bucketTotals"][0]["volumeUsd"], json!("20"));
+    assert_eq!(body.get("total"), None);
 
     let changes = BOTH.map(|protocol| ProtocolTvlChange {
         protocol,

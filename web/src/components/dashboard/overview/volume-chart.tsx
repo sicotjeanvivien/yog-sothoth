@@ -65,7 +65,7 @@ export async function VolumeChart({ period }: { period: Period }) {
   const slotsFor = (pick: (bar: SwapBucketTotalResponse) => string | null) =>
     slotsOf(
       series,
-      series.total.map((bar) => ({ from: bar.from, value: pick(bar) })),
+      series.bucketTotals.map((bar) => ({ from: bar.from, value: pick(bar) })),
     );
   const slots = slotsFor((bar) => bar.volumeUsd);
   const feeSlots = slotsFor((bar) => bar.feesUsd);

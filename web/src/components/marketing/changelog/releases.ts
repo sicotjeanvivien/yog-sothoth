@@ -32,13 +32,17 @@ export type Release = {
 /** Newest first — the order the page renders. */
 export const RELEASES: readonly Release[] = [
   {
-    version: "v0.13.1",
+    version: "v0.14.0",
     date: "2026-11-30",
-    summary: "An advisory on a Solana SDK dependency is accepted: it does not apply to how the services are built.",
+    summary: "The swap series of the API name their per-bucket totals bucketTotals, so total is one object wherever it appears; an advisory on a Solana SDK dependency is accepted.",
     sections: [
       {
         kind: "fixes",
         items: [
+          {
+            text: "/api/swaps/series and /api/protocols/{protocol}/swaps/series: the totals per bucket, an array, are renamed from total to bucketTotals, and total is now one object on every route that carries it. A client generated from the contract must be regenerated.",
+            technical: true,
+          },
           {
             text: "curve25519-dalek, a cryptography library pulled by the Solana SDK, has an advisory (RUSTSEC-2026-0620) on a backend we never compile: it is accepted, nothing changes.",
             technical: true,

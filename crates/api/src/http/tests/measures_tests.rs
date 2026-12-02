@@ -74,7 +74,7 @@ async fn a_series_says_its_step_and_the_totals_their_unit() {
         ),
         ("/api/windows", "\"window\":\"30d\",\"from\":null"),
         ("/api/swaps/totals?window=24h", "\"total\":null"),
-        ("/api/swaps/series?window=24h", "\"total\":[]"),
+        ("/api/swaps/series?window=24h", "\"bucketTotals\":[]"),
         ("/api/tvl/totals?window=24h", "\"total\":null"),
         ("/api/pool-creations/totals?window=24h", "\"total\":null"),
         (
