@@ -316,7 +316,7 @@ Add the SQL in the corresponding `Pg*Repository` impl (see the [query-shape poli
 
 ### 3. Add the handler in `api`
 
-- Create or extend a module under `api/src/http/handlers/`: the folder of the collection, the file of the cut.
+- Create or extend a module under `api/src/http/handlers/`: the folder of the collection, the file of the cut (a file of its own for a single cut).
 - Create request/response DTOs in `api/src/http/dto/` (request validation happens here, before any DB call). They derive `ToSchema` (`IntoParams` and `#[serde(deny_unknown_fields)]` for a query; a route that takes none extracts `Query<NoQuery>`), with their wire forms named — see [the contract](./api/README.md#the-contract).
 - Declare the route on its handler with `#[utoipa::path]` and mount it in `http.rs::api_routes` with `.routes(routes!(…))` — never `.route("/api/…")`, which serves it without a contract. It is mounted in `closed` and takes a key; a route that answers without one goes in `open` and declares the key optional, `security((), ("apiKey" = []))` — see [Authentication](./api/README.md#authentication).
 - Regenerate the contract and commit it: `YOG_WRITE_OPENAPI=1 cargo test -p yog-api contract`, then `npm run gen:api` in `web/`.
