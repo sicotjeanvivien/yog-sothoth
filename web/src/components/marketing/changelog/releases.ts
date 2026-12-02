@@ -71,6 +71,10 @@ export const RELEASES: readonly Release[] = [
             text: "The price cursor of a token has a round-trip test.",
             technical: true,
           },
+          {
+            text: "The API's test doubles and fixtures hold one file each, named after them; the tests are unchanged.",
+            technical: true,
+          },
         ],
       },
     ],
