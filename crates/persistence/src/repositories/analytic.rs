@@ -478,7 +478,7 @@ async fn measure_tvl(
           JOIN pools p ON p.pool_address = t.pool_address
          WHERE NOT EXISTS (SELECT 1 FROM analytic_protocol_tvl WHERE bucket = $1)
          GROUP BY p.protocol
-        -- ⚠️ Reached only by a concurrent measure of the same hour: the last one written stays.
+        -- ⚠️ Reached only by a concurrent measure of the same hour.
         ON CONFLICT (protocol, bucket) DO UPDATE SET
             tvl_usd        = EXCLUDED.tvl_usd,
             pools_priced   = EXCLUDED.pools_priced,

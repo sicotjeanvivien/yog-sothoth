@@ -184,8 +184,9 @@ in `persistence` (`repositories/analytic.rs`).
   observation, which grows the figure as dormant pools wake.
 - **Locked liquidity**: after each TVL, in its own transaction, so that its failure costs the hour
   nothing but itself: the last closed hour, unless its TVL holds it already or it has no TVL, and
-  again at each cycle of the hour when it failed. Its schedules and releases are judged at the TVL's
-  instant (`measured_at`), which the API gives as theirs; its amounts come from the pools' state and stock
+  again at each cycle of the hour when it failed. Its seconds-counted schedules and its releases are judged at the
+  TVL's instant (`measured_at`), which the API gives as theirs, its slot-counted schedules at the slot last
+  read when it runs; its amounts come from the pools' state and stock
   prices of the reading — seconds after the TVL, up to an hour on a retry — the past being unreadable. One statement
   (`meteora_damm_v2_locked_reading.sql`) over `yog_damm_v2_pool_locked_liquidity` (057), computed once: the
   DAMM v2 liquidity locked at the measure, permanent — the greater of the account's total and the last lock's —
@@ -267,7 +268,7 @@ lock fails with its reason rather than holding the next ones.
   not fail, a `/fail` with the error after a failed cycle or a failed measure. A failed cycle is logged, counted and skipped; the
   next tick tries again. A failed locked reading is logged and counted, not signalled: the next cycle tries
   again. A last closed hour left without it once the next one closes is lost: one `/fail` naming it
-  (`locked reading lost: <hour>`, `… had no TVL` when its TVL was lost too), before any other — a daemon
+  (`locked reading lost: <hour>`, `… had no TVL` when its last try found the hour without one), before any other — a daemon
   restarted at that moment forgets it. A stopped daemon is the silence the check notices.
 - **Prometheus**, on `:9000/metrics` (host port 9003 in `docker-compose.yml`):
   `yog_analytic_cycles_total{outcome=written|failed}`,
