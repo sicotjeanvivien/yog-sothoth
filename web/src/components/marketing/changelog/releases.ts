@@ -63,6 +63,10 @@ export const RELEASES: readonly Release[] = [
             text: "The API's handlers hold one file or folder per resource, one file per cut, and their tests one file per subject; routes and contract are unchanged.",
             technical: true,
           },
+          {
+            text: "The contributor guide says when answering a review may add a comment.",
+            technical: true,
+          },
         ],
       },
     ],

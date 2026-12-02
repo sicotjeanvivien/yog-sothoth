@@ -47,8 +47,8 @@ the test is written against.
   dates, measurements, provenance, paraphrase of the code, a fact already
   stated elsewhere. They go in the commit, the PR or the ticket.
 - **In review:** a comment is reported only if it is false or breaks this
-  rule, and the fix is to delete or shorten it — never to add text. Answering
-  a review never adds a comment.
+  rule, and the fix is to delete or shorten it. A first review may add the
+  line a gap calls for; the review of a review never adds a comment.
 - Applies to Rust, SQL, TypeScript and shell, to what a change adds or
   modifies. Untouched comments are left as they are.
 
