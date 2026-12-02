@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT measured_at, locked_usd IS NOT NULL AS \"read!\" FROM analytic_protocol_tvl\n            WHERE protocol = $1 AND bucket = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "measured_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "analytic_protocol_tvl",
+            "name": "measured_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "read!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "2802118b391f174f7f0f0ddf0568966293fe3768d3836ec74a747250cf52ddb0"
+}

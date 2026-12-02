@@ -64,11 +64,7 @@ impl AnalyticRepository for ScriptedRepository {
         self.tvl.clone()
     }
 
-    async fn write_locked_reading(
-        &self,
-        hour: DateTime<Utc>,
-        _at: DateTime<Utc>,
-    ) -> RepositoryResult<LockedReading> {
+    async fn write_locked_reading(&self, hour: DateTime<Utc>) -> RepositoryResult<LockedReading> {
         self.readings.lock().unwrap().push(hour);
         self.locked.lock().unwrap().clone()
     }

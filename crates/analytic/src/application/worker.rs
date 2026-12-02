@@ -129,7 +129,7 @@ impl AnalyticWorker {
     /// A failure is logged and counted, not signalled: the next cycle of the hour tries again.
     async fn write_locked_reading(&mut self, hour: DateTime<Utc>) {
         let started = Instant::now();
-        let read = self.repository.write_locked_reading(hour, Utc::now()).await;
+        let read = self.repository.write_locked_reading(hour).await;
         let elapsed = started.elapsed();
         self.unread_hour = match read {
             Ok(LockedReading::Written) => {

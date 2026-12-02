@@ -25,11 +25,7 @@ pub trait AnalyticRepository: Send + Sync {
         at: DateTime<Utc>,
     ) -> RepositoryResult<TvlMeasure>;
 
-    /// The liquidity locked at `at`, written to `hour`'s TVL unless it already holds it; apart
-    /// from the TVL, so that a failed reading costs the hour nothing but itself.
-    async fn write_locked_reading(
-        &self,
-        hour: DateTime<Utc>,
-        at: DateTime<Utc>,
-    ) -> RepositoryResult<LockedReading>;
+    /// The liquidity locked at the instant `hour`'s TVL was measured, written to it unless it
+    /// already holds it; apart from the TVL, so that a failed reading costs the hour nothing but itself.
+    async fn write_locked_reading(&self, hour: DateTime<Utc>) -> RepositoryResult<LockedReading>;
 }

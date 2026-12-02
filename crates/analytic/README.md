@@ -184,12 +184,14 @@ in `persistence` (`repositories/analytic.rs`).
   observation, which grows the figure as dormant pools wake.
 - **Locked liquidity**: after each TVL, in its own transaction, so that its failure costs the hour
   nothing but itself: the last closed hour, unless its TVL holds it already or it has no TVL, and
-  again at each cycle of the hour when it failed. One statement
+  again at each cycle of the hour when it failed. Its schedules and releases are judged at the TVL's
+  instant (`measured_at`), which the API gives as theirs; its amounts come from the pools' state and stock
+  prices of the reading — seconds after the TVL, up to an hour on a retry — the past being unreadable. One statement
   (`meteora_damm_v2_locked_reading.sql`) over `yog_damm_v2_pool_locked_liquidity` (057), computed once: the
   DAMM v2 liquidity locked at the measure, permanent — the greater of the account's total and the last lock's —
   and vesting, judged on cp-amm's schedule in the pool's own unit (seconds, or the slot the indexer last read
   from its RPC, in `network_status`); converted
-  from L by cp-amm's formulas and valued at the TVL's stock prices. A pool is valued when a side is and its
+  from L by cp-amm's formulas and valued at the reading's stock prices. A pool is valued when a side is and its
   vesting known; otherwise, or compounding, or its range unread, it is counted apart (`pools_locked_unvalued`).
   The same statement replaces the TVL by token of the last reading (`analytic_tvl_by_token`: every token with
   a valued side, its pools counted valued or not) and the vesting releases of the next 30 days

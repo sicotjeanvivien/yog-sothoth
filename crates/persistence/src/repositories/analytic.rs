@@ -115,16 +115,11 @@ impl AnalyticRepository for PgAnalyticRepository {
         Ok(TvlMeasure::Measured)
     }
 
-    async fn write_locked_reading(
-        &self,
-        hour: DateTime<Utc>,
-        at: DateTime<Utc>,
-    ) -> RepositoryResult<LockedReading> {
+    async fn write_locked_reading(&self, hour: DateTime<Utc>) -> RepositoryResult<LockedReading> {
         let mut tx = self.pool.begin().await.map_err(map_sqlx_error)?;
         let reading = meteora_damm_v2::write_locked_reading(
             &mut tx,
             hour,
-            at,
             interval_of(Window::Month.duration()),
         )
         .await?;
