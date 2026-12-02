@@ -55,11 +55,15 @@ api/src/
 │   ├── enriched_token.rs  ← one token side of a pool, identity only
 │   └── enriched_signal.rs ← signal + embedded token pair of its pool
 ├── http/
-│   ├── handlers/          ← one module per route family
+│   ├── handlers/          ← one folder per collection, one file per cut (swaps/list.rs,
+│   │                        swaps/totals.rs, tvl/reading.rs…); a resource with a single
+│   │                        cut is a file (signals.rs); its router tests beside it
 │   ├── dto/request/       ← query/path DTOs, validated before any DB call
 │   ├── dto/response/      ← wire shapes, decoupled from the domain
 │   ├── dto/schema.rs      ← the wire forms the contract names (UnsignedDecimal, Count…)
 │   ├── tests/contract.rs  ← test-only: the OpenAPI document, as committed in openapi.json
+│   ├── tests/{mounted_routes,measures,event_lists,path_entities}_tests.rs
+│   │                      ← test-only: the router over several resources, by subject
 │   ├── cursor.rs          ← the base64/JSON codec, and encode_cursor dispatching each
 │   │                        Cursor to its list
 │   ├── cursor/            ← one file per list, named after the core cursor it carries

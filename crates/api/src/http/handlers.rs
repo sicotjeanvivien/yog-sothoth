@@ -1,9 +1,19 @@
+use axum::Json;
 use solana_pubkey::Pubkey;
+use yog_core::domain::ClaimKind;
 
-use crate::http::{AppState, dto::request::parse_pool, error::ApiError};
+use crate::application::Measured;
+use crate::http::{
+    AppState,
+    dto::{
+        ProtocolClaimBucketResponse, ProtocolClaimTotalsResponse, SeriesResponse, WindowedResponse,
+        request::{MeasureWindowParams, SeriesParams, parse_pool, parse_protocol},
+    },
+    error::ApiError,
+};
 
 pub(super) mod announcements;
-pub(super) mod claim_totals;
+pub(super) mod auth;
 pub(super) mod health;
 pub(super) mod ingestion;
 pub(super) mod liquidity_changes;
@@ -15,7 +25,6 @@ pub(super) mod pool_changes;
 pub(super) mod pool_creations;
 pub(super) mod pool_discoveries;
 pub(super) mod pools;
-pub(super) mod position_change_counts;
 pub(super) mod position_changes;
 pub(super) mod position_fee_claims;
 pub(super) mod protocol_fee_claims;
@@ -25,8 +34,7 @@ pub(super) mod reward_claims;
 pub(super) mod rotation_runs;
 pub(super) mod signals;
 pub(super) mod swaps;
-pub(super) mod tickets;
-pub(super) mod token;
+pub(super) mod tokens;
 pub(super) mod tvl;
 pub(super) mod vesting_unlocks;
 pub(super) mod windows;
@@ -49,4 +57,44 @@ async fn known_pool(state: &AppState, raw: &str) -> Result<yog_core::domain::Poo
         .find_pool(address)
         .await?
         .ok_or_else(|| ApiError::NotFound(format!("pool not found: {address}")))
+}
+
+/// The claims of positions' fees and rewards, valued by yog-analytic. Their coverage starts at the
+/// first tranche their writer valued.
+async fn get_claim_totals(
+    state: &AppState,
+    protocol: &str,
+    params: MeasureWindowParams,
+    kind: ClaimKind,
+) -> Result<Json<WindowedResponse<ProtocolClaimTotalsResponse>>, ApiError> {
+    let protocol = parse_protocol(protocol)?;
+    let window = params.window.into();
+    let measured = state
+        .claim_totals_service
+        .get_claim_totals(kind, window, protocol)
+        .await?;
+    let measured = Measured {
+        period: measured.period,
+        items: measured
+            .items
+            .into_iter()
+            .map(|totals| ProtocolClaimTotalsResponse::new(protocol, totals))
+            .collect::<Vec<_>>(),
+    };
+    Ok(Json(WindowedResponse::new(window, measured)))
+}
+
+async fn list_claim_series(
+    state: &AppState,
+    protocol: &str,
+    params: SeriesParams,
+    kind: ClaimKind,
+) -> Result<Json<SeriesResponse<ProtocolClaimBucketResponse>>, ApiError> {
+    let protocol = parse_protocol(protocol)?;
+    let (window, interval) = params.parse()?;
+    let measured = state
+        .claim_totals_service
+        .list_claim_series(kind, window, interval, protocol)
+        .await?;
+    Ok(Json(SeriesResponse::new(window, interval, measured)))
 }

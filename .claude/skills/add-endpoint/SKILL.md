@@ -14,7 +14,7 @@ Scope: a route **reads data that exists**. A route that needs a new table starts
 
 Templates to copy, for the mechanics only (service, DTOs, handler): the token read path —
 `crates/api/src/application/services/token_service.rs`,
-`crates/api/src/http/handlers/token.rs`, and the matching DTOs under
+`crates/api/src/http/handlers/tokens/` (one file per cut), and the matching DTOs under
 `crates/api/src/http/dto/`.
 
 ## Step 0 — name the route, before any code
@@ -85,7 +85,8 @@ If the query already exists, skip to Step 3.
   before any DB call. The response DTO derives `utoipa::ToSchema`, the query struct
   `IntoParams`; a `Decimal`, an `i64`, a closed set of strings each need their wire form
   (`crates/api/README.md` → *The contract*).
-- **Handler** — add to `crates/api/src/http/handlers/<aggregate>.rs`. Reuse `ApiError`
+- **Handler** — add to `crates/api/src/http/handlers/<collection>/<cut>.rs`, or
+  `handlers/<collection>.rs` for a single cut. Reuse `ApiError`
   (`crates/api/src/http/error.rs`); its `From<RepositoryError>` impl maps repo failures to
   RFC 9457 Problem Details uniformly — don't hand-roll error responses.
 - **Wire a new service** into `AppState`: its field in `crates/api/src/http/state.rs`,

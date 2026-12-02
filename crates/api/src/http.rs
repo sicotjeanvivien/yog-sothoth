@@ -7,8 +7,20 @@ mod contract;
 mod cursor;
 mod dto;
 mod error;
+#[cfg(test)]
+#[path = "http/tests/event_lists_tests.rs"]
+mod event_lists_tests;
 mod handlers;
+#[cfg(test)]
+#[path = "http/tests/measures_tests.rs"]
+mod measures_tests;
 mod middleware;
+#[cfg(test)]
+#[path = "http/tests/mounted_routes_tests.rs"]
+mod mounted_routes_tests;
+#[cfg(test)]
+#[path = "http/tests/path_entities_tests.rs"]
+mod path_entities_tests;
 mod state;
 
 pub(crate) use state::AppState;
@@ -129,7 +141,7 @@ fn api_routes(
             middleware::ticket_authentication::authenticate_ticket,
         ));
 
-    let tickets = OpenApiRouter::new().routes(routes!(handlers::tickets::create_ticket));
+    let tickets = OpenApiRouter::new().routes(routes!(handlers::auth::create_ticket));
 
     let open = OpenApiRouter::new()
         .routes(routes!(handlers::announcements::list_announcements))
@@ -139,26 +151,28 @@ fn api_routes(
 
     let closed = OpenApiRouter::new()
         .routes(routes!(
-            handlers::rotation_runs::list_protocol_rotation_runs
-        ))
-        .routes(routes!(handlers::rotation_runs::list_pool_rotation_runs))
-        .routes(routes!(
-            handlers::rotation_runs::get_protocol_rotation_run_totals
+            handlers::rotation_runs::list::list_protocol_rotation_runs
         ))
         .routes(routes!(
-            handlers::rotation_runs::get_protocol_rotation_runs_series
+            handlers::rotation_runs::list::list_pool_rotation_runs
         ))
-        .routes(routes!(handlers::token::get_token))
-        .routes(routes!(handlers::token::list_tokens))
-        .routes(routes!(handlers::token::list_token_prices))
-        .routes(routes!(handlers::protocols::list_protocols))
-        .routes(routes!(handlers::protocols::get_protocol))
-        .routes(routes!(handlers::pools::list_pools))
-        .routes(routes!(handlers::pools::list_protocol_pools))
-        .routes(routes!(handlers::pools::list_token_pools))
-        .routes(routes!(handlers::pools::get_pool))
         .routes(routes!(
-            handlers::liquidity_moves::list_protocol_liquidity_moves
+            handlers::rotation_runs::totals::get_protocol_rotation_run_totals
+        ))
+        .routes(routes!(
+            handlers::rotation_runs::series::get_protocol_rotation_runs_series
+        ))
+        .routes(routes!(handlers::tokens::get::get_token))
+        .routes(routes!(handlers::tokens::list::list_tokens))
+        .routes(routes!(handlers::tokens::prices::list_token_prices))
+        .routes(routes!(handlers::protocols::list::list_protocols))
+        .routes(routes!(handlers::protocols::get::get_protocol))
+        .routes(routes!(handlers::pools::list::list_pools))
+        .routes(routes!(handlers::pools::list::list_protocol_pools))
+        .routes(routes!(handlers::pools::list::list_token_pools))
+        .routes(routes!(handlers::pools::get::get_pool))
+        .routes(routes!(
+            handlers::liquidity_moves::list::list_protocol_liquidity_moves
         ))
         .routes(routes!(
             handlers::liquidity_turnover::get_liquidity_turnover_totals
@@ -166,16 +180,16 @@ fn api_routes(
         .routes(routes!(
             handlers::liquidity_turnover::get_protocol_liquidity_turnover_totals
         ))
-        .routes(routes!(handlers::swaps::get_swap_totals))
-        .routes(routes!(handlers::swaps::get_protocol_swap_totals))
-        .routes(routes!(handlers::swaps::get_swaps_series))
-        .routes(routes!(handlers::swaps::get_protocol_swaps_series))
-        .routes(routes!(handlers::swaps::get_pool_swap_totals))
-        .routes(routes!(handlers::swaps::get_pool_swaps_series))
-        .routes(routes!(handlers::swaps::list_swaps_by_token))
-        .routes(routes!(handlers::swaps::list_swaps))
-        .routes(routes!(handlers::swaps::list_protocol_swaps))
-        .routes(routes!(handlers::swaps::list_pool_swaps))
+        .routes(routes!(handlers::swaps::totals::get_swap_totals))
+        .routes(routes!(handlers::swaps::totals::get_protocol_swap_totals))
+        .routes(routes!(handlers::swaps::series::get_swaps_series))
+        .routes(routes!(handlers::swaps::series::get_protocol_swaps_series))
+        .routes(routes!(handlers::swaps::totals::get_pool_swap_totals))
+        .routes(routes!(handlers::swaps::series::get_pool_swaps_series))
+        .routes(routes!(handlers::swaps::by_token::list_swaps_by_token))
+        .routes(routes!(handlers::swaps::list::list_swaps))
+        .routes(routes!(handlers::swaps::list::list_protocol_swaps))
+        .routes(routes!(handlers::swaps::list::list_pool_swaps))
         .routes(routes!(handlers::liquidity_changes::list_liquidity_changes))
         .routes(routes!(
             handlers::liquidity_changes::list_protocol_liquidity_changes
@@ -191,21 +205,23 @@ fn api_routes(
         .routes(routes!(handlers::pool_changes::list_pool_changes))
         .routes(routes!(handlers::pool_changes::list_protocol_pool_changes))
         .routes(routes!(handlers::pool_changes::list_pool_pool_changes))
-        .routes(routes!(handlers::position_changes::list_position_changes))
         .routes(routes!(
-            handlers::position_changes::list_protocol_position_changes
+            handlers::position_changes::list::list_position_changes
         ))
         .routes(routes!(
-            handlers::position_changes::list_pool_position_changes
+            handlers::position_changes::list::list_protocol_position_changes
         ))
         .routes(routes!(
-            handlers::position_fee_claims::list_position_fee_claims
+            handlers::position_changes::list::list_pool_position_changes
         ))
         .routes(routes!(
-            handlers::position_fee_claims::list_protocol_position_fee_claims
+            handlers::position_fee_claims::list::list_position_fee_claims
         ))
         .routes(routes!(
-            handlers::position_fee_claims::list_pool_position_fee_claims
+            handlers::position_fee_claims::list::list_protocol_position_fee_claims
+        ))
+        .routes(routes!(
+            handlers::position_fee_claims::list::list_pool_position_fee_claims
         ))
         .routes(routes!(
             handlers::protocol_fee_claims::list_protocol_fee_claims
@@ -216,57 +232,63 @@ fn api_routes(
         .routes(routes!(
             handlers::protocol_fee_claims::list_pool_protocol_fee_claims
         ))
-        .routes(routes!(handlers::reward_claims::list_reward_claims))
+        .routes(routes!(handlers::reward_claims::list::list_reward_claims))
         .routes(routes!(
-            handlers::reward_claims::list_protocol_reward_claims
-        ))
-        .routes(routes!(handlers::reward_claims::list_pool_reward_claims))
-        .routes(routes!(handlers::pool_creations::list_pool_creations))
-        .routes(routes!(
-            handlers::pool_creations::list_protocol_pool_creations
-        ))
-        .routes(routes!(handlers::pool_creations::get_pool_creation_totals))
-        .routes(routes!(
-            handlers::pool_creations::get_protocol_pool_creation_totals
-        ))
-        .routes(routes!(handlers::pool_creations::get_pool_creations_series))
-        .routes(routes!(
-            handlers::pool_creations::get_protocol_pool_creations_series
+            handlers::reward_claims::list::list_protocol_reward_claims
         ))
         .routes(routes!(
-            handlers::liquidity_moves::get_protocol_liquidity_move_totals
+            handlers::reward_claims::list::list_pool_reward_claims
+        ))
+        .routes(routes!(handlers::pool_creations::list::list_pool_creations))
+        .routes(routes!(
+            handlers::pool_creations::list::list_protocol_pool_creations
         ))
         .routes(routes!(
-            handlers::claim_totals::get_protocol_position_fee_claim_totals
+            handlers::pool_creations::totals::get_pool_creation_totals
         ))
         .routes(routes!(
-            handlers::claim_totals::get_protocol_reward_claim_totals
+            handlers::pool_creations::totals::get_protocol_pool_creation_totals
         ))
         .routes(routes!(
-            handlers::claim_totals::get_protocol_position_fee_claim_series
+            handlers::pool_creations::series::get_pool_creations_series
         ))
         .routes(routes!(
-            handlers::claim_totals::get_protocol_reward_claim_series
+            handlers::pool_creations::series::get_protocol_pool_creations_series
         ))
         .routes(routes!(
-            handlers::position_change_counts::get_protocol_position_change_totals
+            handlers::liquidity_moves::totals::get_protocol_liquidity_move_totals
         ))
         .routes(routes!(
-            handlers::position_change_counts::get_protocol_position_change_series
+            handlers::position_fee_claims::totals::get_protocol_position_fee_claim_totals
         ))
         .routes(routes!(
-            handlers::liquidity_moves::get_protocol_liquidity_moves_series
+            handlers::reward_claims::totals::get_protocol_reward_claim_totals
         ))
         .routes(routes!(
-            handlers::liquidity_moves::list_pool_liquidity_moves
+            handlers::position_fee_claims::series::get_protocol_position_fee_claim_series
         ))
-        .routes(routes!(handlers::tvl::get_tvl))
-        .routes(routes!(handlers::tvl::get_protocol_tvl_reading))
-        .routes(routes!(handlers::tvl::get_tvl_series))
-        .routes(routes!(handlers::tvl::get_protocol_tvl_series))
-        .routes(routes!(handlers::tvl::get_tvl_totals))
-        .routes(routes!(handlers::tvl::get_protocol_tvl_totals))
-        .routes(routes!(handlers::tvl::list_protocol_tvl_by_token))
+        .routes(routes!(
+            handlers::reward_claims::series::get_protocol_reward_claim_series
+        ))
+        .routes(routes!(
+            handlers::position_changes::totals::get_protocol_position_change_totals
+        ))
+        .routes(routes!(
+            handlers::position_changes::series::get_protocol_position_change_series
+        ))
+        .routes(routes!(
+            handlers::liquidity_moves::series::get_protocol_liquidity_moves_series
+        ))
+        .routes(routes!(
+            handlers::liquidity_moves::list::list_pool_liquidity_moves
+        ))
+        .routes(routes!(handlers::tvl::reading::get_tvl))
+        .routes(routes!(handlers::tvl::reading::get_protocol_tvl_reading))
+        .routes(routes!(handlers::tvl::series::get_tvl_series))
+        .routes(routes!(handlers::tvl::series::get_protocol_tvl_series))
+        .routes(routes!(handlers::tvl::totals::get_tvl_totals))
+        .routes(routes!(handlers::tvl::totals::get_protocol_tvl_totals))
+        .routes(routes!(handlers::tvl::by_token::list_protocol_tvl_by_token))
         .routes(routes!(
             handlers::vesting_unlocks::list_protocol_vesting_unlocks
         ))

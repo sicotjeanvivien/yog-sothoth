@@ -1,5 +1,3 @@
-//! The life cycle of a protocol's positions, counted by yog-analytic: its totals and series.
-
 use axum::{
     Json,
     extract::{Path, Query, State},
@@ -9,9 +7,8 @@ use crate::application::Measured;
 use crate::http::{
     AppState,
     dto::{
-        ProtocolPositionChangeBucketResponse, ProtocolPositionChangeTotalsResponse, SeriesResponse,
-        WindowedResponse,
-        request::{MeasureWindowParams, SeriesParams, parse_protocol},
+        ProtocolPositionChangeTotalsResponse, WindowedResponse,
+        request::{MeasureWindowParams, parse_protocol},
     },
     error::ApiError,
 };
@@ -47,29 +44,4 @@ pub(crate) async fn get_protocol_position_change_totals(
             .collect::<Vec<_>>(),
     };
     Ok(Json(WindowedResponse::new(window, measured)))
-}
-
-#[utoipa::path(
-    get,
-    path = "/api/protocols/{protocol}/position-changes/series",
-    params(SeriesParams),
-    responses((
-        status = 200,
-        description = "The positions the protocol opened, locked, split and closed by `interval`, \
-                       from the facts' coverage.",
-        body = SeriesResponse<ProtocolPositionChangeBucketResponse>
-    ))
-)]
-pub(crate) async fn get_protocol_position_change_series(
-    State(state): State<AppState>,
-    Path(protocol): Path<String>,
-    Query(params): Query<SeriesParams>,
-) -> Result<Json<SeriesResponse<ProtocolPositionChangeBucketResponse>>, ApiError> {
-    let protocol = parse_protocol(&protocol)?;
-    let (window, interval) = params.parse()?;
-    let measured = state
-        .position_change_counts_service
-        .list_position_change_series(window, interval, protocol)
-        .await?;
-    Ok(Json(SeriesResponse::new(window, interval, measured)))
 }
