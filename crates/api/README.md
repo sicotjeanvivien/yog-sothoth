@@ -78,7 +78,10 @@ api/src/
 │   │                        ticket_authentication.rs)
 │   ├── state.rs           ← AppState — what every handler reads through `State`
 │   └── error.rs           ← ApiError, IntoResponse (RFC 9457, 503 + Retry-After)
-├── testing.rs             ← test-only: fixtures and repository mocks
+├── testing.rs             ← test-only: the head of testing/, re-exporting what the tests read
+├── testing/               ← test-only: one file per mock or fixture, named after it;
+│                            the parts of one whole share a file (router.rs,
+│                            counters.rs, frozen_hours.rs…)
 └── main.rs
 ```
 
@@ -88,7 +91,7 @@ async functions taking axum extractors and returning `Result<Json<T>, ApiError>`
 `AppState` holds the services and the few runtime handles the router and the
 handlers read (live signals' broadcast, live and work slots, health probe, stop
 token) — `Clone` is cheap. The services take repositories as `Arc<dyn Trait>`,
-so a service test swaps a `Pg*` repository for a mock from `testing.rs`.
+so a service test swaps a `Pg*` repository for a mock from `testing/`.
 
 ### Where a service goes
 

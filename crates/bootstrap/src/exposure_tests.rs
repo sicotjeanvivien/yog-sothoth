@@ -25,7 +25,7 @@ const ALLOWED: &[(&str, usize, &str)] = &[
          is the one place it is handed over, once; the registry keeps its hash alone",
     ),
     (
-        "crates/api/src/testing.rs",
+        "crates/api/src/testing/router.rs",
         1,
         "test support, compiled under cfg(test) alone — the test key's consumer is the router \
          under test: `call_on` sends it as `Authorization`",
