@@ -59,6 +59,10 @@ export const RELEASES: readonly Release[] = [
             text: "The API's request parameters hold one file or folder per resource; the query strings and their refusals are unchanged.",
             technical: true,
           },
+          {
+            text: "The API's handlers hold one file or folder per resource, one file per cut, and their tests one file per subject; routes and contract are unchanged.",
+            technical: true,
+          },
         ],
       },
     ],

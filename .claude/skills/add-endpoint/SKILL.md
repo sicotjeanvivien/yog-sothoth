@@ -14,7 +14,7 @@ Scope: a route **reads data that exists**. A route that needs a new table starts
 
 Templates to copy, for the mechanics only (service, DTOs, handler): the token read path —
 `crates/api/src/application/services/token_service.rs`,
-`crates/api/src/http/handlers/token.rs`, and the matching DTOs under
+`crates/api/src/http/handlers/tokens/` (one file per route), and the matching DTOs under
 `crates/api/src/http/dto/`.
 
 ## Step 0 — name the route, before any code
