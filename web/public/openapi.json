@@ -4118,6 +4118,12 @@
           },
           {
             "properties": {
+              "bucketTotals": {
+                "items": {
+                  "$ref": "#/components/schemas/SwapBucketTotalResponse"
+                },
+                "type": "array"
+              },
               "coverageUnit": {
                 "$ref": "#/components/schemas/CoverageUnitResponse"
               },
@@ -4153,12 +4159,6 @@
                 },
                 "type": "array"
               },
-              "total": {
-                "items": {
-                  "$ref": "#/components/schemas/SwapBucketTotalResponse"
-                },
-                "type": "array"
-              },
               "window": {
                 "$ref": "#/components/schemas/WindowResponse"
               }
@@ -4167,13 +4167,13 @@
               "window",
               "interval",
               "coverageUnit",
-              "total",
+              "bucketTotals",
               "items"
             ],
             "type": "object"
           }
         ],
-        "description": "[`SwapSeriesResponse`] of the protocols: `total` sums each bucket's, a USD field over the\nprotocols that know it, the earliest first."
+        "description": "[`SwapSeriesResponse`] of the protocols: `bucketTotals` sums each bucket's, a USD field over the\nprotocols that know it, the earliest first."
       },
       "ProtocolSwapTotalsResponse_ProtocolSwapActivityResponse": {
         "allOf": [
@@ -6851,7 +6851,7 @@
   },
   "info": {
     "title": "Yog-Scope API",
-    "version": "0.13.1"
+    "version": "0.14.0"
   },
   "openapi": "3.1.0",
   "paths": {

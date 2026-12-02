@@ -205,7 +205,7 @@ Every route below takes a key, but the probes, the four open routes
 | `GET` | `/api/tokens/{mint}/prices` | A page of the token's prices over `?window=`, the most recent first; the window ends at the first page, whose start the cursor carries, refused (400) for another mint; 404 for a mint without metadata |
 | `GET` | `/api/tokens/{mint}` | Token metadata + latest price (200 with `price: null` if no price yet) |
 | `GET` | `/api/announcements` | A page of every announcement, the latest start first, ties by id: kind, severity, message, link, window, and `status` — `upcoming`, `open` or `closed` at the request; `?status=` keeps one; forward-only cursor, refused (400) under another status |
-| `GET` | `/api/swaps/totals` (`?offset=`), `/series` | Per protocol, the swaps over `?window=`, then per bucket: swaps, volume, fees and their shares — LP, protocol and referral sum to the fees, all known or all null — pool-hours and the valued ones; the totals with the distinct pools that swapped. A DAMM v2 row adds `meteoraDammV2`, its LPs' fees claimed and compounded, which sum to `lpFeesUsd`, each `null` over an hour written before they were measured; `total` never carries it (rule 6) |
+| `GET` | `/api/swaps/totals` (`?offset=`), `/series` | Per protocol, the swaps over `?window=`, then per bucket: swaps, volume, fees and their shares — LP, protocol and referral sum to the fees, all known or all null — pool-hours and the valued ones; the totals with the distinct pools that swapped. A DAMM v2 row adds `meteoraDammV2`, its LPs' fees claimed and compounded, which sum to `lpFeesUsd`, each `null` over an hour written before they were measured; neither `total` nor `bucketTotals` carries it (rule 6) |
 | `GET` | `/api/protocols/{protocol}/swaps/totals`, `/series` | The same, the protocol's own |
 | `GET` | `/api/pools/{pool}/swaps/totals`, `/series` | The same for one pool, without the protocol nor the distinct pools; 404 for a pool unknown |
 | `GET` | `/api/swaps/by-token` | Tokens by volume over `?window=`, every protocol summed, identity embedded, forward-only cursor refused (400) under another window; a swap counts for both its tokens |
@@ -306,7 +306,7 @@ at the end of this section.
      `interval`, the window's own step — `5m` over `1h`, `1h` over `24h`, `6h` over `7d`, `1d` over
      `30d` — and the response says it (`interval`); named, `5m` cuts `window=1h` only, which is cut
      at `5m` only, and `6h` cuts `window=7d` only. A bucket ends on `asOf`'s grid; one that starts
-     before `coveredSince` is absent. `swaps/series` over every protocol or under one adds `total`, one row per
+     before `coveredSince` is absent. `swaps/series` over every protocol or under one adds `bucketTotals`, one row per
      bucket: a USD field sums the protocols that know it, `null` if none does;
    - `by-token`, `by-pool`, `by-owner`: one row per token, pool or owner address, summed over
      the path's scope (every protocol at the root), a ranking paginated as a collection.

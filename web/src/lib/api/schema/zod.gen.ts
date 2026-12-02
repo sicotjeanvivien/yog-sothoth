@@ -1474,6 +1474,7 @@ export const zPoolCreationTotalsResponseProtocolPoolCreationsResponse = zWindowP
 export type PoolCreationTotalsResponseProtocolPoolCreationsResponse = z.infer<typeof zPoolCreationTotalsResponseProtocolPoolCreationsResponse>;
 
 export const zProtocolSwapSeriesResponseProtocolSwapActivityBucketResponse = zWindowPeriodResponse.and(z.object({
+    bucketTotals: z.array(zSwapBucketTotalResponse),
     coverageUnit: zCoverageUnitResponse,
     interval: zIntervalResponse,
     items: z.array(zSwapActivityResponse.and(z.object({
@@ -1481,7 +1482,6 @@ export const zProtocolSwapSeriesResponseProtocolSwapActivityBucketResponse = zWi
         meteoraDammV2: zSwapActivityMeteoraDammV2Response.optional(),
         protocol: zProtocolResponse
     }))),
-    total: z.array(zSwapBucketTotalResponse),
     window: zWindowResponse
 }));
 

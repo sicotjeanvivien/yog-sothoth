@@ -56,7 +56,7 @@ const series = (items: unknown[]) => ({
   opensAt: null,
   late: false,
   items,
-  total: [],
+  bucketTotals: [],
 });
 
 async function render(items: unknown[]): Promise<string> {
