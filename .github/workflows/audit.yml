@@ -1,0 +1,62 @@
+# The dependency audits of main, every day and on demand: an advisory published
+# against an unchanged lockfile is seen without waiting for a push. Same tools
+# and exceptions as the PR audits (crates.yml, web-quality.yml); on main, each
+# advisory opens an issue, closed once the advisory is gone.
+
+name: audit
+
+on:
+  # Off the hour: GitHub delays, and under load drops, scheduled runs at :00.
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      # Opens and closes its issues on main only (its `createIssues` default).
+      - uses: actions-rust-lang/audit@v1
+        name: Audit Rust Dependencies
+
+  npm:
+    name: npm audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Install the npm package.json asks for
+        run: npm install -g "npm@$(jq -r .devEngines.packageManager.version package.json)"
+
+      - name: Audit runtime dependencies
+        env:
+          AUDIT_REFUSED_TSV: ${{ runner.temp }}/refused.tsv
+        run: bash audit.sh
+
+      # Runs after a red audit too: that is when there are issues to open.
+      - name: Open and close the advisory issues
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          AUDIT_REFUSED_TSV: ${{ runner.temp }}/refused.tsv
+          GH_TOKEN: ${{ github.token }}
+        run: bash audit-issues.sh

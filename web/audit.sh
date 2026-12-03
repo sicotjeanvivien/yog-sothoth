@@ -61,6 +61,12 @@ advisories=$(jq -r --slurpfile exceptions "$exceptions" '
 accepted=$(awk -F'\t' '$5 != ""' <<<"$advisories")
 refused=$(awk -F'\t' 'NF && $5 == ""' <<<"$advisories")
 
+# ⚠️ Empty, never absent, when nothing is refused: audit-issues.sh closes issues on
+# an empty list, and refuses a missing one (no report, so no list).
+if [ -n "${AUDIT_REFUSED_TSV:-}" ]; then
+  awk -F'\t' 'NF { print $1 "\t" $2 "\t" $3 "\t" $4 }' <<<"$refused" >"$AUDIT_REFUSED_TSV"
+fi
+
 if [ -n "$accepted" ]; then
   echo "Accepted by $exceptions:"
   awk -F'\t' '{ printf "  %s  %s  %s — %s\n", $1, $2, $3, $5 }' <<<"$accepted"

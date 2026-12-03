@@ -56,6 +56,10 @@ export const RELEASES: readonly Release[] = [
             technical: true,
           },
           {
+            text: "Dependency advisories, Rust and npm, are checked every day at 05:17 UTC and no longer only when a dependency changes: each one opens an issue, closed once the advisory is gone.",
+            technical: true,
+          },
+          {
             text: "The API's cursors hold one file per list; their wire format is unchanged.",
             technical: true,
           },

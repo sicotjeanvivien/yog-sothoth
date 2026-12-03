@@ -1,9 +1,6 @@
-# cargo-audit configuration — read by `rustsec/audit-check@v2` in CI.
-#
-# Each ignore must justify itself. An undocumented entry here will
-# rot into "we don't know why this is ignored anymore" within months;
-# the comment is the contract with the future reader (and with the
-# CI gate that justified adding it).
+# The advisories cargo-audit accepts, read by `actions-rust-lang/audit@v1` in
+# the `audit` job of crates.yml and the `rust` job of audit.yml. Each entry
+# says why it is accepted and when to remove it.
 
 [advisories]
 ignore = [

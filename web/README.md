@@ -711,6 +711,7 @@ web/
 ├── Dockerfile
 ├── audit-exceptions.json            # accepted npm advisories, each with its reason
 ├── audit.sh                         # the CI's npm audit, runnable locally
+├── audit-issues.sh                  # opens and closes one issue per refused advisory (audit.yml)
 ├── eslint.config.mjs
 ├── next.config.ts
 ├── openapi-ts.config.ts             # gen:api: crates/api/openapi.json → src/lib/api/schema/
@@ -834,7 +835,10 @@ the ruleset of `main` to require; the jobs are skipped when nothing here moved
   purpose: the image ships the standalone output, not `node_modules`. An
   advisory can only be accepted through `audit-exceptions.json`, with a
   written `reason` and a `revisit` condition (format in the script's header),
-  in the spirit of `.cargo/audit.toml`.
+  in the spirit of `.cargo/audit.toml`. The same audit runs every day on
+  `main` (`.github/workflows/audit.yml`), where `audit-issues.sh` opens one
+  issue per refused advisory and closes it once the advisory is gone; the
+  `audit-issues` job tests it against a fake `gh`.
 
 A separate workflow (`.github/workflows/web-docker.yml`) builds the
 production Docker image and runs a smoke test against the locale
