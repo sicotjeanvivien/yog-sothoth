@@ -1,6 +1,6 @@
 # The advisories cargo-audit accepts, read by `actions-rust-lang/audit@v1` in
 # the `audit` job of crates.yml and the `rust` job of audit.yml. Each entry
-# says why it is accepted and when to remove it.
+# says why it is accepted.
 
 [advisories]
 ignore = [

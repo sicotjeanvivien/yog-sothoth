@@ -14,8 +14,7 @@ on:
 permissions:
   contents: read
 
-# Queued, never cancelled: two runs reading the open issues at once would open
-# the same one twice, and a run cut short leaves its list half done.
+# ⚠️ No cancel-in-progress: a run cut short would leave its issue list half done.
 concurrency:
   group: audit
   cancel-in-progress: false
