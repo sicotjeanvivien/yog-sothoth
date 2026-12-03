@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { seriesOf } from "@/lib/overview/__tests__/series";
-import { birthSlotsOf, birthTotalOf, lifeCountOf, lockKey } from "../pools";
+import { birthSlotsOf, birthTotalOf, firstDepositOf, lifeCountOf, lockKey } from "../pools";
 
 const AS_OF = "2026-10-25T03:00:00Z";
 
@@ -59,5 +59,31 @@ describe("lifeCountOf", () => {
     expect(lifeCountOf([{ opened: 7 }], (r) => r.opened)).toBe(7);
     expect(lifeCountOf([{ opened: 0 }], (r) => r.opened)).toBe(0);
     expect(lifeCountOf([] as { opened: number }[], (r) => r.opened)).toBeNull();
+  });
+});
+
+describe("firstDepositOf", () => {
+  const row = {
+    protocol: "meteora_damm_v2" as const,
+    deposits: 4,
+    depositsValued: 3,
+    meanUsd: "5",
+    medianUsd: "2",
+  };
+
+  // Mutation: the mean and the median exchanged, or the two counts — the coverage read backwards.
+  it("carries each value under its name", () => {
+    expect(firstDepositOf([row])).toEqual({ mean: "5", median: "2", valued: 3, total: 4 });
+  });
+
+  // Mutation: an unknown mean read as 0, or a window without a row read as no deposit.
+  it("keeps an unknown value unknown, and nothing while the window holds no row", () => {
+    expect(firstDepositOf([{ ...row, depositsValued: 0, meanUsd: null, medianUsd: null }])).toEqual({
+      mean: null,
+      median: null,
+      valued: 0,
+      total: 4,
+    });
+    expect(firstDepositOf([])).toBeNull();
   });
 });

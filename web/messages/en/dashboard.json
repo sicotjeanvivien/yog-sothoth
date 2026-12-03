@@ -378,7 +378,7 @@
         },
         "life": {
           "title": "Positions' life cycle · {period}",
-          "info": "The positions opened, locked, split and closed over the chosen period, one per event; the distinct LPs are the addresses that created a pool, added or removed liquidity. “—” while the period is not measured.",
+          "info": "The positions opened, locked, split and closed over the chosen period, one per event; the distinct LPs are the addresses that created a pool, added or removed liquidity. “—” while the period is not measured. The deposit at opening is the first liquidity added to a position opened in a pool that already existed, at its own date; positions born with their pool or filled by a split are left out.",
           "step": "Step",
           "count": "Count",
           "rows": {
@@ -388,7 +388,11 @@
             "splits": "Positions split",
             "closed": "Positions closed",
             "owners": "Distinct active LPs"
-          }
+          },
+          "firstDeposit": "Deposit at opening",
+          "firstDepositEvent": "1st add_liquidity",
+          "firstDepositValue": "mean {mean} · median {median}",
+          "firstDepositMark": "{valued} deposits valued of {total}"
         }
       },
       "activity": {

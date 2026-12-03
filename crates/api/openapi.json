@@ -3928,6 +3928,68 @@
         ],
         "type": "object"
       },
+      "ProtocolPositionFirstDepositsBucketResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ProtocolPositionFirstDepositsResponse"
+          },
+          {
+            "properties": {
+              "from": {
+                "format": "date-time",
+                "type": "string"
+              }
+            },
+            "required": [
+              "from"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A bucket of the series; its median is the bucket's own."
+      },
+      "ProtocolPositionFirstDepositsResponse": {
+        "description": "The mean and the median skip the deposits not valued; both `null` when none is.",
+        "properties": {
+          "deposits": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "depositsValued": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "meanUsd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UnsignedDecimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "medianUsd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UnsignedDecimal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/ProtocolResponse"
+          }
+        },
+        "required": [
+          "protocol",
+          "deposits",
+          "depositsValued",
+          "meanUsd",
+          "medianUsd"
+        ],
+        "type": "object"
+      },
       "ProtocolResponse": {
         "description": "The protocol a pool, an event or a signal belongs to.",
         "enum": [
@@ -5078,6 +5140,53 @@
                       "type": "object"
                     }
                   ]
+                },
+                "type": "array"
+              },
+              "window": {
+                "$ref": "#/components/schemas/WindowResponse"
+              }
+            },
+            "required": [
+              "window",
+              "interval",
+              "items"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A measure by bucket: `interval` is the step of the buckets `from..asOf` hold."
+      },
+      "SeriesResponse_ProtocolPositionFirstDepositsBucketResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/WindowPeriodResponse"
+          },
+          {
+            "properties": {
+              "interval": {
+                "$ref": "#/components/schemas/IntervalResponse"
+              },
+              "items": {
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ProtocolPositionFirstDepositsResponse"
+                    },
+                    {
+                      "properties": {
+                        "from": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "from"
+                      ],
+                      "type": "object"
+                    }
+                  ],
+                  "description": "A bucket of the series; its median is the bucket's own."
                 },
                 "type": "array"
               },
@@ -6802,6 +6911,71 @@
                     "permanentLocks",
                     "splits",
                     "closed"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "window": {
+                "$ref": "#/components/schemas/WindowResponse"
+              }
+            },
+            "required": [
+              "window",
+              "items"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A measure over its window."
+      },
+      "WindowedResponse_ProtocolPositionFirstDepositsResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/WindowPeriodResponse"
+          },
+          {
+            "properties": {
+              "items": {
+                "items": {
+                  "description": "The mean and the median skip the deposits not valued; both `null` when none is.",
+                  "properties": {
+                    "deposits": {
+                      "$ref": "#/components/schemas/Count"
+                    },
+                    "depositsValued": {
+                      "$ref": "#/components/schemas/Count"
+                    },
+                    "meanUsd": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/UnsignedDecimal"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "medianUsd": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/UnsignedDecimal"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "protocol": {
+                      "$ref": "#/components/schemas/ProtocolResponse"
+                    }
+                  },
+                  "required": [
+                    "protocol",
+                    "deposits",
+                    "depositsValued",
+                    "meanUsd",
+                    "medianUsd"
                   ],
                   "type": "object"
                 },
@@ -10472,6 +10646,145 @@
               }
             },
             "description": "The fees the protocol's positions claimed over the window, valued; no row while its claims do not cover the window whole."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            },
+            "description": "No API key, or one that opens nothing: RFC 9457 Problem Details."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            },
+            "description": "A failure: RFC 9457 Problem Details."
+          }
+        }
+      }
+    },
+    "/api/protocols/{protocol}/position-first-deposits/series": {
+      "get": {
+        "operationId": "get_protocol_position_first_deposit_series",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "description": "The window of a measure, of the moves or of the runs: [`WindowParam`]'s, and `1h`, the last hour\nthrough the last tranche written, or for the TVL through the last frozen hour.",
+              "enum": [
+                "1h",
+                "24h",
+                "7d",
+                "30d"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "interval",
+            "required": false,
+            "schema": {
+              "description": "The step of a series.",
+              "enum": [
+                "5m",
+                "1h",
+                "6h",
+                "1d"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "protocol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesResponse_ProtocolPositionFirstDepositsBucketResponse"
+                }
+              }
+            },
+            "description": "The first deposits of the positions the protocol opened in a pool that already existed, by `interval`, valued, from their coverage."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            },
+            "description": "No API key, or one that opens nothing: RFC 9457 Problem Details."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsResponse"
+                }
+              }
+            },
+            "description": "A failure: RFC 9457 Problem Details."
+          }
+        }
+      }
+    },
+    "/api/protocols/{protocol}/position-first-deposits/totals": {
+      "get": {
+        "operationId": "get_protocol_position_first_deposit_totals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "description": "The window of a measure, of the moves or of the runs: [`WindowParam`]'s, and `1h`, the last hour\nthrough the last tranche written, or for the TVL through the last frozen hour.",
+              "enum": [
+                "1h",
+                "24h",
+                "7d",
+                "30d"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "protocol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WindowedResponse_ProtocolPositionFirstDepositsResponse"
+                }
+              }
+            },
+            "description": "The first deposits of the positions the protocol opened in a pool that already existed, over the window, valued; no row while they do not cover the window whole."
           },
           "401": {
             "content": {

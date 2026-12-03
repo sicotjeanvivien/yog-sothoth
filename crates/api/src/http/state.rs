@@ -14,10 +14,11 @@ use crate::application::{
     LiquidityChangeEventService, LiquidityMoveService, LiquidityTurnoverService, LiveChannels,
     NetworkService, PoolChangeEventService, PoolCreationEventService, PoolCreationsService,
     PoolService, PositionChangeCountsService, PositionChangeEventService,
-    PositionFeeClaimEventService, ProtocolCatalogService, ProtocolFeeClaimEventService,
-    ProtocolTvlService, RewardChangeEventService, RewardClaimEventService, RotationRunService,
-    SignalService, SwapActivityService, SwapEventService, TicketRegistry, TokenService,
-    TokenTvlService, VestingUnlockService, WindowsService, WorkSlots,
+    PositionFeeClaimEventService, PositionFirstDepositsService, ProtocolCatalogService,
+    ProtocolFeeClaimEventService, ProtocolTvlService, RewardChangeEventService,
+    RewardClaimEventService, RotationRunService, SignalService, SwapActivityService,
+    SwapEventService, TicketRegistry, TokenService, TokenTvlService, VestingUnlockService,
+    WindowsService, WorkSlots,
 };
 
 /// The services and the runtime handles the router and handlers read. Handlers never reach a
@@ -42,6 +43,7 @@ pub(crate) struct AppState {
     pub(crate) pool_creations_service: Arc<PoolCreationsService>,
     pub(crate) liquidity_move_service: Arc<LiquidityMoveService>,
     pub(crate) claim_totals_service: Arc<ClaimTotalsService>,
+    pub(crate) position_first_deposits_service: Arc<PositionFirstDepositsService>,
     pub(crate) position_change_counts_service: Arc<PositionChangeCountsService>,
     pub(crate) rotation_run_service: Arc<RotationRunService>,
     pub(crate) protocol_tvl_service: Arc<ProtocolTvlService>,

@@ -25,6 +25,7 @@ import {
   fetchLiquidityMoveTotals,
   fetchPoolCreationsSeries,
   fetchPositionChangeTotals,
+  fetchPositionFirstDepositTotals,
 } from "@/lib/api/server/protocols";
 import { formatCount } from "@/lib/format/format-count";
 import { formatRelative, formatUtcMoment, type FormatLocale } from "@/lib/format/date";
@@ -32,7 +33,13 @@ import { formatUsdCompact } from "@/lib/format/format-usd";
 import { pairLabel, shortenPubkey } from "@/lib/format/pubkey";
 import { axisOf, daysAgoOf, hourOf, readsClock, roundTicks } from "@/lib/overview/chart";
 import type { Period } from "@/lib/overview/period";
-import { birthSlotsOf, birthTotalOf, lifeCountOf, lockKey } from "@/lib/protocol/pools";
+import {
+  birthSlotsOf,
+  birthTotalOf,
+  firstDepositOf,
+  lifeCountOf,
+  lockKey,
+} from "@/lib/protocol/pools";
 
 import { SplitBars, type SplitDetail } from "../split-bars";
 
@@ -285,17 +292,19 @@ async function LargestDeposits({ period, protocol }: TabProps) {
   );
 }
 
-/** The positions' life cycle over the period: one count per event, and the distinct LPs. */
+/** The positions' life cycle over the period: one count per event, the distinct LPs, and what a
+ * position opened in an existing pool first received. */
 async function LifeCycle({ period, protocol }: TabProps) {
   const t = await getTranslations("Dashboard.Protocol.pools.life");
   const tPeriod = await getTranslations("Dashboard.Overview.period");
   const title = t("title", { period: tPeriod(`short.${period}`) });
 
-  let changes, moves;
+  let changes, moves, deposits;
   try {
-    [changes, moves] = await Promise.all([
+    [changes, moves, deposits] = await Promise.all([
       fetchPositionChangeTotals(protocol, period),
       fetchLiquidityMoveTotals(protocol, period),
+      fetchPositionFirstDepositTotals(protocol, period),
     ]);
   } catch (err) {
     if (err instanceof ApiClientError) {
@@ -321,6 +330,7 @@ async function LifeCycle({ period, protocol }: TabProps) {
       count: lifeCountOf(moves.items, (r) => r.owners),
     },
   ];
+  const deposit = firstDepositOf(deposits.items);
 
   return (
     <section aria-label={title} className={LIFE_CLASS}>
@@ -343,6 +353,34 @@ async function LifeCycle({ period, protocol }: TabProps) {
             </div>
           </div>
         ))}
+        <div role="row" className={`${ROW_CLASS} ${LIFE_COLUMNS}`}>
+          <div role="cell" className="min-w-0">
+            <div className="truncate text-dash-ink">{t("firstDeposit")}</div>
+            <div className="truncate font-dash-mono text-[11px] text-dash-ink-3">
+              {t("firstDepositEvent")}
+            </div>
+          </div>
+          <div role="cell" className={`${NUM_CLASS} text-dash-ink`}>
+            {deposit === null ? (
+              formatCount(null)
+            ) : (
+              <>
+                <div>
+                  {t("firstDepositValue", {
+                    mean: formatUsdCompact(deposit.mean),
+                    median: formatUsdCompact(deposit.median),
+                  })}
+                </div>
+                <div className="font-dash-mono text-[11px] text-dash-ink-3">
+                  {t("firstDepositMark", {
+                    valued: formatCount(deposit.valued),
+                    total: formatCount(deposit.total),
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

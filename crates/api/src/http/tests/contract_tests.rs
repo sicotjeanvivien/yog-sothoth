@@ -61,8 +61,8 @@ fn every_measure_reads_every_window_and_every_step() {
         checked += 1;
     }
     assert_eq!(
-        checked, 24,
-        "ten measures, each a `totals` and a `series`, the TVL's and the turnover's `totals`"
+        checked, 26,
+        "eleven measures, each a `totals` and a `series`, the TVL's and the turnover's `totals`"
     );
 }
 
@@ -201,7 +201,7 @@ fn file_name(path: &Path) -> String {
 fn every_api_route_is_in_the_document() {
     let doc = document();
     let paths = doc["paths"].as_object().expect("paths");
-    assert_eq!(paths.len(), 82, "{:?}", paths.keys().collect::<Vec<_>>());
+    assert_eq!(paths.len(), 84, "{:?}", paths.keys().collect::<Vec<_>>());
 }
 
 /// A document of one schema, as `finish` receives it.
@@ -390,7 +390,7 @@ fn every_operation_answers_its_failures_as_problem_details() {
             checked += 1;
         }
     }
-    assert_eq!(checked, 82, "one operation per /api route");
+    assert_eq!(checked, 84, "one operation per /api route");
 }
 
 /// Red when a response has no `description`, which OpenAPI 3.1 requires.
@@ -446,7 +446,7 @@ fn every_handler_declares_the_body_and_query_it_has() {
             checked += 1;
         }
     }
-    assert_eq!(checked, 82, "one #[utoipa::path] per /api route");
+    assert_eq!(checked, 84, "one #[utoipa::path] per /api route");
     assert!(drift.is_empty(), "{drift:?}");
 }
 
@@ -524,7 +524,7 @@ fn the_document_says_which_credential_each_route_takes() {
     }
     assert_eq!(
         counted,
-        (4, 2, 76),
+        (4, 2, 78),
         "open routes, live stream, routes taking a key"
     );
 }

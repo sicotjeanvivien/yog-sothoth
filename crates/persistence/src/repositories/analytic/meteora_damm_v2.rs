@@ -98,6 +98,25 @@ pub(super) async fn value_liquidity_tranche(
     Ok(())
 }
 
+/// The tranche's first deposits: the first `add` of each position opened in a pool that already
+/// existed, with the value its move was written with.
+pub(super) async fn value_first_deposits_tranche(
+    tx: &mut Transaction<'static, Postgres>,
+    tranche: DateTime<Utc>,
+    width: PgInterval,
+) -> RepositoryResult<()> {
+    sqlx::query_file!(
+        "src/repositories/analytic/meteora_damm_v2_first_deposits_tranche.sql",
+        tranche,
+        Protocol::MeteoraDammV2.as_str(),
+        width,
+    )
+    .execute(&mut **tx)
+    .await
+    .map_err(map_sqlx_error)?;
+    Ok(())
+}
+
 /// The moves of the hours `from..=through` summed, each hour rewritten whole, zero included, but
 /// none before the first hour whose tranches were all valued with their moves.
 /// `next_tranche` is the first tranche this cycle values.

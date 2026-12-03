@@ -19,6 +19,7 @@ import {
   zGetProtocolPoolCreationsSeriesResponse,
   zGetProtocolPositionChangeTotalsResponse,
   zGetProtocolPositionFeeClaimTotalsResponse,
+  zGetProtocolPositionFirstDepositTotalsResponse,
   zGetProtocolResponse,
   zGetProtocolRewardClaimTotalsResponse,
   zGetProtocolRotationRunsSeriesResponse,
@@ -159,6 +160,16 @@ export const fetchPositionChangeTotals = cache(
       `/api/protocols/${protocol}/position-changes/totals`,
       { window },
       zGetProtocolPositionChangeTotalsResponse,
+    ),
+);
+
+/** The first deposits of the positions the protocol opened in a pool that already existed. */
+export const fetchPositionFirstDepositTotals = cache(
+  (protocol: ProtocolResponse, window: Period) =>
+    apiGet(
+      `/api/protocols/${protocol}/position-first-deposits/totals`,
+      { window },
+      zGetProtocolPositionFirstDepositTotalsResponse,
     ),
 );
 

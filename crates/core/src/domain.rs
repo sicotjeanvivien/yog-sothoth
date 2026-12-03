@@ -23,6 +23,7 @@ mod pool_current_state;
 mod position_change_counts;
 mod position_change_event;
 mod position_fee_claim_event;
+mod position_first_deposits;
 mod price_candidate;
 mod protocol;
 mod protocol_activity;
@@ -131,6 +132,7 @@ pub use position_change_event::{
 pub use position_fee_claim_event::{
     PositionFeeClaimEvent, PositionFeeClaimEventLookup, PositionFeeClaimTable,
 };
+pub use position_first_deposits::{PositionFirstDeposits, PositionFirstDepositsLookup};
 pub use price_candidate::{
     PRICE_CANDIDATE_PARAMS, PriceCandidate, PriceCandidateClass, PriceCandidateParams,
 };

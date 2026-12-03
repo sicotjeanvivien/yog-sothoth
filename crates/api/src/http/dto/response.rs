@@ -15,6 +15,7 @@ mod pool_discoveries;
 mod pools;
 mod position_changes;
 mod position_fee_claims;
+mod position_first_deposits;
 mod protocols;
 // Visible: target of a doc link (http/error.rs).
 pub(crate) mod problem;
@@ -62,6 +63,9 @@ pub(crate) use position_changes::{
     ProtocolPositionChangeTotalsResponse,
 };
 pub(crate) use position_fee_claims::PositionFeeClaimEventResponse;
+pub(crate) use position_first_deposits::{
+    ProtocolPositionFirstDepositsBucketResponse, ProtocolPositionFirstDepositsResponse,
+};
 pub(crate) use problem::{PROBLEM_CONTENT_TYPE, ProblemDetailsResponse};
 pub(crate) use protocol_claim_bucket::ProtocolClaimBucketResponse;
 pub(crate) use protocol_claim_totals::ProtocolClaimTotalsResponse;

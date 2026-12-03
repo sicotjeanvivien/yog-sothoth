@@ -14,10 +14,10 @@ use yog_persistence::{
     PgMeteoraDammV2PoolPropertiesRepository, PgNetworkStatusRepository,
     PgPoolChangeEventRepository, PgPoolCreationEventRepository, PgPoolCreationsRepository,
     PgPoolRepository, PgPositionChangeCountsRepository, PgPositionChangeEventRepository,
-    PgPositionFeeClaimEventRepository, PgProtocolActivityRepository,
-    PgProtocolFeeClaimEventRepository, PgProtocolTvlRepository, PgRewardChangeEventRepository,
-    PgRewardClaimEventRepository, PgRotationRunRepository, PgSignalRepository,
-    PgSwapActivityRepository, PgSwapEventRepository, PgTokenActivityRepository,
+    PgPositionFeeClaimEventRepository, PgPositionFirstDepositsRepository,
+    PgProtocolActivityRepository, PgProtocolFeeClaimEventRepository, PgProtocolTvlRepository,
+    PgRewardChangeEventRepository, PgRewardClaimEventRepository, PgRotationRunRepository,
+    PgSignalRepository, PgSwapActivityRepository, PgSwapEventRepository, PgTokenActivityRepository,
     PgTokenMetadataRepository, PgTokenPriceRepository, PgTokenTvlRepository,
     PgVestingUnlockRepository, PoolSettings,
 };
@@ -28,10 +28,10 @@ use crate::application::{
     LiquidityTurnoverService, LiveChannels, LivePollers, NetworkService, PoolChangeEventService,
     PoolCreationEventService, PoolCreationsService, PoolPairs, PoolService,
     PositionChangeCountsService, PositionChangeEventService, PositionFeeClaimEventService,
-    ProtocolCatalogService, ProtocolFeeClaimEventService, ProtocolTvlService,
-    RewardChangeEventService, RewardClaimEventService, RotationRunService, SignalService,
-    SignalsSource, SwapActivityService, SwapEventService, TicketRegistry, TokenService,
-    TokenTvlService, VestingUnlockService, WindowsService, WorkSlots,
+    PositionFirstDepositsService, ProtocolCatalogService, ProtocolFeeClaimEventService,
+    ProtocolTvlService, RewardChangeEventService, RewardClaimEventService, RotationRunService,
+    SignalService, SignalsSource, SwapActivityService, SwapEventService, TicketRegistry,
+    TokenService, TokenTvlService, VestingUnlockService, WindowsService, WorkSlots,
 };
 use crate::bootstrap::Config;
 use crate::http::{AppState, SSE_MAX_STREAMS, STATEMENT_TIMEOUT, WORK_SLOT_WAIT, WORK_SLOTS};
@@ -91,6 +91,10 @@ pub(crate) async fn build_app_state(
     let claim_totals_service = Arc::new(ClaimTotalsService::new(
         protocol_activity_repo.clone(),
         Arc::new(PgClaimTotalsRepository::new(db_pool.clone())),
+    ));
+    let position_first_deposits_service = Arc::new(PositionFirstDepositsService::new(
+        protocol_activity_repo.clone(),
+        Arc::new(PgPositionFirstDepositsRepository::new(db_pool.clone())),
     ));
     let position_change_counts_service = Arc::new(PositionChangeCountsService::new(
         protocol_activity_repo.clone(),
@@ -217,6 +221,7 @@ pub(crate) async fn build_app_state(
         pool_creations_service,
         liquidity_move_service,
         claim_totals_service,
+        position_first_deposits_service,
         position_change_counts_service,
         rotation_run_service,
         protocol_tvl_service,

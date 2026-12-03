@@ -1,6 +1,9 @@
 /** The pools tab's chart, as data: the pools born in each bar. */
 
-import type { LiquidityMoveLockResponse } from "@/lib/api/schema/zod.gen";
+import type {
+  LiquidityMoveLockResponse,
+  ProtocolPositionFirstDepositsResponse,
+} from "@/lib/api/schema/zod.gen";
 import { slotsOf, type Series, type Slot } from "@/lib/overview/chart";
 
 type BirthBar = { from: string; pools: number };
@@ -30,4 +33,16 @@ export function lockKey(lock: LiquidityMoveLockResponse | null): LiquidityMoveLo
 export function lifeCountOf<T>(items: readonly T[], count: (row: T) => number): number | null {
   const row = items[0];
   return row === undefined ? null : count(row);
+}
+
+type FirstDeposit = { mean: string | null; median: string | null; valued: number; total: number };
+
+/** The first deposits as their window serves them: `null` while it holds no row. */
+export function firstDepositOf(
+  items: readonly ProtocolPositionFirstDepositsResponse[],
+): FirstDeposit | null {
+  const row = items[0];
+  return row === undefined
+    ? null
+    : { mean: row.meanUsd, median: row.medianUsd, valued: row.depositsValued, total: row.deposits };
 }

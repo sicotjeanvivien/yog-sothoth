@@ -378,7 +378,7 @@
         },
         "life": {
           "title": "Cycle de vie des positions · {period}",
-          "info": "Les positions ouvertes, verrouillées, partagées et fermées sur la période choisie, une par événement ; les LP distincts sont les adresses qui ont créé une pool, ajouté ou retiré de la liquidité. « — » tant que la période n'est pas mesurée.",
+          "info": "Les positions ouvertes, verrouillées, partagées et fermées sur la période choisie, une par événement ; les LP distincts sont les adresses qui ont créé une pool, ajouté ou retiré de la liquidité. « — » tant que la période n'est pas mesurée. Le dépôt à l'ouverture est le premier ajout de liquidité d'une position ouverte dans une pool qui existait déjà, à sa propre date ; les positions nées avec leur pool ou remplies par un partage n'y entrent pas.",
           "step": "Étape",
           "count": "Nombre",
           "rows": {
@@ -388,7 +388,11 @@
             "splits": "Positions partagées",
             "closed": "Positions fermées",
             "owners": "LP distincts actifs"
-          }
+          },
+          "firstDeposit": "Dépôt à l'ouverture",
+          "firstDepositEvent": "1er add_liquidity",
+          "firstDepositValue": "moy. {mean} · méd. {median}",
+          "firstDepositMark": "{valued} dépôts valorisés sur {total}"
         }
       },
       "activity": {

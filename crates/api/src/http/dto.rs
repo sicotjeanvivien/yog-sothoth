@@ -14,6 +14,7 @@ pub(crate) use response::{
     ProtocolLiquidityFlowsBucketResponse, ProtocolLiquidityFlowsResponse,
     ProtocolPoolCreationsBucketResponse, ProtocolPoolCreationsResponse,
     ProtocolPositionChangeBucketResponse, ProtocolPositionChangeTotalsResponse,
+    ProtocolPositionFirstDepositsBucketResponse, ProtocolPositionFirstDepositsResponse,
     ProtocolRotationRunBucketResponse, ProtocolRotationRunTotalsResponse,
     ProtocolSwapActivityBucketResponse, ProtocolSwapActivityResponse, ProtocolSwapSeriesResponse,
     ProtocolSwapTotalsResponse, ProtocolTvlChangeResponse, ProtocolTvlResponse, ReadingResponse,

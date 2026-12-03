@@ -431,8 +431,9 @@ period, bar by bar, from `pool-creations/series` of the protocol
 yet reads "—", apart from "none" (`lockKey`). A pool whose deposit
 could not be valued is not in that list; the chart counts it. In the advanced mode, beside them
 so the page is no longer, the positions' life cycle over the period, in one column: `position-changes/totals` for the positions opened, locked, split and closed, and the
-`owners` of `liquidity-moves/totals` for the distinct LPs; a period without a row reads "—"
-(`lifeCountOf`).
+`owners` of `liquidity-moves/totals` for the distinct LPs, and the mean and median deposit at
+opening of `position-first-deposits/totals`, with how many were valued; a period without a row
+reads "—" (`lifeCountOf`, `firstDepositOf`).
 
 **06 Signals** — `protocol/signals/signals-tab.tsx`: the protocol's signals, newest first,
 50 a page from `/api/protocols/{protocol}/signals`, read when the page opens, not live, in its

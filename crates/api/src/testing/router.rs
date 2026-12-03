@@ -14,6 +14,7 @@ use super::mock_pool_creations_repo::MockPoolCreationsRepo;
 use super::mock_position_change_counts_repo::MockPositionChangeCountsRepo;
 use super::mock_position_change_event_repo::MockPositionChangeEventRepo;
 use super::mock_position_fee_claim_event_repo::MockPositionFeeClaimEventRepo;
+use super::mock_position_first_deposits_repo::MockPositionFirstDepositsRepo;
 use super::mock_price_repo::MockPriceRepo;
 use super::mock_protocol_activity_repo::frozen_hours_repo;
 use super::mock_protocol_fee_claim_event_repo::MockProtocolFeeClaimEventRepo;
@@ -34,10 +35,11 @@ use crate::application::{
     LiquidityChangeEventService, LiquidityMoveService, LiquidityTurnoverService, LiveChannels,
     NetworkService, PoolChangeEventService, PoolCreationEventService, PoolCreationsService,
     PoolService, PositionChangeCountsService, PositionChangeEventService,
-    PositionFeeClaimEventService, ProtocolCatalogService, ProtocolFeeClaimEventService,
-    ProtocolTvlService, RewardChangeEventService, RewardClaimEventService, RotationRunService,
-    SignalService, SwapActivityService, SwapEventService, TicketRegistry, TokenService,
-    TokenTvlService, VestingUnlockService, WindowsService, WorkSlots,
+    PositionFeeClaimEventService, PositionFirstDepositsService, ProtocolCatalogService,
+    ProtocolFeeClaimEventService, ProtocolTvlService, RewardChangeEventService,
+    RewardClaimEventService, RotationRunService, SignalService, SwapActivityService,
+    SwapEventService, TicketRegistry, TokenService, TokenTvlService, VestingUnlockService,
+    WindowsService, WorkSlots,
 };
 use crate::http::{AppState, build_router};
 use axum::body::Body;
@@ -95,6 +97,10 @@ pub(crate) fn app_state() -> AppState {
         claim_totals_service: Arc::new(ClaimTotalsService::new(
             frozen_hours_repo(None),
             Arc::new(MockClaimTotalsRepo::default()),
+        )),
+        position_first_deposits_service: Arc::new(PositionFirstDepositsService::new(
+            frozen_hours_repo(None),
+            Arc::new(MockPositionFirstDepositsRepo::default()),
         )),
         position_change_counts_service: Arc::new(PositionChangeCountsService::new(
             frozen_hours_repo(None),

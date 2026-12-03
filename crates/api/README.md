@@ -34,7 +34,8 @@ api/src/
 │   │                        (SwapActivityService, the tokens' too, PoolCreationsService,
 │   │                        LiquidityMoveService, LiquidityTurnoverService,
 │   │                        PositionChangeCountsService, ClaimTotalsService,
-│   │                        RotationRunService, ProtocolTvlService, DiscoveredTvlService),
+│   │                        PositionFirstDepositsService, RotationRunService,
+│   │                        ProtocolTvlService, DiscoveredTvlService),
 │   │                        and period.rs, the frozen period the produced ones and
 │   │                        WindowsService read over
 │   ├── live.rs            ← LiveSource, what a table streamed on /api/live answers
@@ -212,6 +213,7 @@ Every route below takes a key, but the probes, the four open routes
 | `GET` | `/api/pool-creations/totals`, `/series`, and under `/api/protocols/{protocol}/` | Per protocol, the pools created over the window, then per bucket |
 | `GET` | `/api/protocols/{protocol}/liquidity-moves/totals`, `/series` | The protocol's liquidity created, added and removed, valued, with its moves valued, and on `totals` the distinct owners of its moves; its `coveredSince` is the liquidity's |
 | `GET` | `/api/protocols/{protocol}/position-changes/totals`, `/series` | The positions the protocol opened, locked (vesting or permanent), split and closed over the window, then per bucket, one count per event; over the last hour, counted on the events themselves |
+| `GET` | `/api/protocols/{protocol}/position-first-deposits/totals`, `/series` | The first deposits of the positions the protocol opened in a pool that already existed, over the window, then per bucket: deposits, the valued ones, the mean and the median of their value (`null` when none is valued); its `coveredSince` is the first whole hour whose first deposits were written, the first tranche over the last hour |
 | `GET` | `/api/protocols/{protocol}/position-fee-claims/totals`, `/series`, `/api/protocols/{protocol}/reward-claims/totals`, `/series` | The fees, or the rewards, the positions claimed over the window, then per bucket: claims, the valued ones, their value and the distinct owners; its `coveredSince` is the first whole hour whose claims were valued, the first tranche over the last hour |
 | `GET` | `/api/protocols/{protocol}/rotation-runs`, `/api/pools/{pool}/rotation-runs` | A page of the rotation runs started in the window, through the last tranche written: pool and its tokens' symbols, start, end, volume, first hour's volume, extinct; `?sort=volume` (default) or `at`, forward-only cursor that keeps its first page's end, refused (400) under another list; empty while the rotation does not cover the window |
 | `GET` | `/api/protocols/{protocol}/rotation-runs/totals` | The runs started in the window, their distinct pools, those still in progress, their median and p90 duration, their volume, and `firstHour`: the runs whose first hour ended before the window did, their volume and its part in that hour, `null` while none did (always over `1h`) — through the last tranche written; its `coveredSince` is the first tranche whose rotation was measured |
@@ -269,7 +271,7 @@ at the end of this section.
      or fetched from a provider: `protocols`, `pools`, `tokens`, and a token's `prices`;
    - **produced resources**, what we compute from the first two: the measures (rule 4),
      `tvl`, `pool-discoveries`, `liquidity-moves`, `liquidity-turnover`, `rotation-runs`, `vesting-unlocks`,
-     `signals`;
+     `position-first-deposits`, `signals`;
    - **service resources**, the state and the messages of the service: `network` and
      `ingestion`, singletons each at `/api/<singleton>`, `windows`, the closed list of the windows, unpaginated,
      and `announcements`.
@@ -282,7 +284,9 @@ at the end of this section.
    added or removed, valued; `liquidity-turnover`, how many times the liquidity deposited changed hands over a window;
    `rotation-runs`, a pool's tranches whose quoted reserve turned
    over at least once, no more than 30 min apart, with the tranches between them;
-   `vesting-unlocks`, the liquidity a vesting lock releases at an instant.
+   `vesting-unlocks`, the liquidity a vesting lock releases at an instant;
+   `position-first-deposits`, the first deposit of each position opened in a pool that already
+   existed, valued.
 2. **Three path forms for a request**: `/api/<collection>`, every protocol;
    `/api/<collection>/{id}`, one item; `/api/<entities>/{id}/<collection>`, the collection
    restricted to that entity (`/api/protocols/meteora_damm_v2/swaps`). **Two for the live

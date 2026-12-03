@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    SELECT MIN(bucket) AS \"since?: DateTime<Utc>\"\n                      FROM analytic_tranches\n                     WHERE first_deposits\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "since?: DateTime<Utc>",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "4ca27fd7be1d2f342e4c6fbb022c316598d894380e0183384f106a02d73dede8"
+}
