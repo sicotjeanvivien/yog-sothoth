@@ -711,6 +711,7 @@ web/
 ├── Dockerfile
 ├── audit-exceptions.json            # accepted npm advisories, each with its reason
 ├── audit.sh                         # the CI's npm audit, runnable locally
+├── audit-issues.sh                  # opens and closes one issue per refused advisory (audit.yml)
 ├── eslint.config.mjs
 ├── next.config.ts
 ├── openapi-ts.config.ts             # gen:api: crates/api/openapi.json → src/lib/api/schema/
@@ -820,7 +821,7 @@ to `proxy`. next-intl still exposes its helper under
 
 ## CI
 
-GitHub Actions runs four jobs in parallel on every push and PR that
+GitHub Actions runs five jobs in parallel on every push and PR that
 touches this package — see `.github/workflows/web-quality.yml`. The workflow
 itself starts on every PR, so that its `Verdict (web-quality)` check exists for
 the ruleset of `main` to require; the jobs are skipped when nothing here moved
@@ -834,7 +835,11 @@ the ruleset of `main` to require; the jobs are skipped when nothing here moved
   purpose: the image ships the standalone output, not `node_modules`. An
   advisory can only be accepted through `audit-exceptions.json`, with a
   written `reason` and a `revisit` condition (format in the script's header),
-  in the spirit of `.cargo/audit.toml`.
+  in the spirit of `.cargo/audit.toml`. The same audit runs every day on
+  `main` (`.github/workflows/audit.yml`), where `audit-issues.sh` opens one
+  issue per refused advisory and closes it once the advisory is gone.
+- **npm audit issues** — `audit-issues.sh` and the TSV that `audit.sh` writes
+  for it, run against a fake `gh` and a fake `npm`.
 
 A separate workflow (`.github/workflows/web-docker.yml`) builds the
 production Docker image and runs a smoke test against the locale
