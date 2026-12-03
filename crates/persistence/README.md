@@ -32,7 +32,8 @@ persistence/
 │   │   │                     protocol for its facts — DAMM v2 today)
 │   │   ├── helper/          (pubkey/u64/u128 conversions, pagination helpers,
 │   │   │                     sqlx error mapping, event_page for the on-chain
-│   │   │                     lists' cursor and page cut, live_records for the live reads)
+│   │   │                     lists' cursor and page cut, live_records for the live reads,
+│   │   │                     series_bounds for the buckets of a measure's series)
 │   │   ├── meteora/damm_v2/ (per-event-kind event repositories — 19 today —
 │   │   │                     plus the cp-amm pool-properties satellite)
 │   │   ├── meteora/dlmm/    (the DLMM pool-properties satellite; no event
@@ -40,7 +41,7 @@ persistence/
 │   │   ├── pool/, pool_current_state.rs (the registry, and the catalog the API pages:
 │   │   │                     a page of keys first, then their entries)
 │   │   ├── swap_activity/, pool_creations/, liquidity_moves/, discovered_tvl/, protocol_tvl.rs,
-│   │   │   claim_totals.rs, position_change_counts.rs
+│   │   │   claim_totals/, position_first_deposits/, position_change_counts/
 │   │   │                     (the produced resources the API reads by scope:
 │   │   │                     every protocol, one protocol, one pool)
 │   │   ├── swap_event/, liquidity_change_event/, pool_creation_event/, …, pool_change_event/

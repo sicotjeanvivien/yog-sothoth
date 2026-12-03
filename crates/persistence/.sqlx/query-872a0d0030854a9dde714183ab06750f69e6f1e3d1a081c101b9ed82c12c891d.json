@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT $5::TEXT AS \"protocol!\", b.bucket AS \"bucket_from!\",\n                   COALESCE(d.deposits, 0) AS \"deposits!\",\n                   COALESCE(d.deposits_valued, 0) AS \"deposits_valued!\",\n                   d.mean_usd, d.median_usd\n              FROM generate_series($1::TIMESTAMPTZ, $2::TIMESTAMPTZ - $4::INTERVAL,\n                                   $4::INTERVAL) AS b (bucket)\n              -- ⚠️ Grouped, then joined: joined per bucket, the deposits are read once a bucket.\n              LEFT JOIN (\n                  SELECT time_bucket($4::INTERVAL, timestamp, $1::TIMESTAMPTZ) AS bucket,\n                         COUNT(*) AS deposits, COUNT(amount_usd) AS deposits_valued,\n                         AVG(amount_usd) AS mean_usd,\n                         (percentile_cont(0.5) WITHIN GROUP (ORDER BY amount_usd))::NUMERIC\n                             AS median_usd\n                    FROM analytic_position_first_deposits\n                   WHERE protocol = $5\n                     AND timestamp >= GREATEST($1::TIMESTAMPTZ, $3::TIMESTAMPTZ)\n                     AND timestamp < $2\n                   GROUP BY 1\n              ) d ON d.bucket = b.bucket\n             WHERE b.bucket >= $3\n             ORDER BY b.bucket\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "protocol!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "bucket_from!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "deposits!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "deposits_valued!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "mean_usd",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "median_usd",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz",
+        "Timestamptz",
+        "Interval",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "872a0d0030854a9dde714183ab06750f69e6f1e3d1a081c101b9ed82c12c891d"
+}

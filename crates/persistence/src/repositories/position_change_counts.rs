@@ -2,8 +2,11 @@
 //! counted, summed by protocol over a period, whole or by bucket; the last hour counted on the
 //! events themselves.
 
+mod rows;
+
 use async_trait::async_trait;
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::TimeDelta;
+use rows::PositionChangeBucketRow;
 use sqlx::PgPool;
 use yog_core::{
     RepositoryResult,
@@ -14,31 +17,6 @@ use yog_core::{
 };
 
 use crate::repositories::helper::{interval_of, map_sqlx_error};
-
-struct PositionChangeBucketRow {
-    bucket_from: DateTime<Utc>,
-    opened: i64,
-    vesting_locks: i64,
-    permanent_locks: i64,
-    splits: i64,
-    closed: i64,
-}
-
-impl PositionChangeBucketRow {
-    fn into_bucket(self, protocol: Protocol) -> ProtocolBucket<PositionChangeCounts> {
-        ProtocolBucket {
-            protocol,
-            from: self.bucket_from,
-            value: PositionChangeCounts {
-                opened: self.opened,
-                vesting_locks: self.vesting_locks,
-                permanent_locks: self.permanent_locks,
-                splits: self.splits,
-                closed: self.closed,
-            },
-        }
-    }
-}
 
 pub struct PgPositionChangeCountsRepository {
     pool: PgPool,
@@ -130,7 +108,8 @@ impl PositionChangeCountsLookup for PgPositionChangeCountsRepository {
             Protocol::MeteoraDammV2 => sqlx::query_as!(
                 PositionChangeBucketRow,
                 r#"
-            SELECT bucket AS "bucket_from!", opened AS "opened!", vesting_locks AS "vesting_locks!",
+            SELECT $4::TEXT AS "protocol!", bucket AS "bucket_from!", opened AS "opened!",
+                   vesting_locks AS "vesting_locks!",
                    permanent_locks AS "permanent_locks!", splits AS "splits!", closed AS "closed!"
               FROM meteora_damm_v2_position_changes_every(
                        GREATEST($1::TIMESTAMPTZ, $3::TIMESTAMPTZ),
@@ -140,6 +119,7 @@ impl PositionChangeCountsLookup for PgPositionChangeCountsRepository {
                 period.from,
                 period.as_of,
                 period.covered_since,
+                protocol.as_str(),
             )
             .fetch_all(&self.pool)
             .await
@@ -147,7 +127,7 @@ impl PositionChangeCountsLookup for PgPositionChangeCountsRepository {
             Protocol::MeteoraDlmm => Vec::new(),
         };
 
-        Ok(rows.into_iter().map(|r| r.into_bucket(protocol)).collect())
+        rows.into_iter().map(ProtocolBucket::try_from).collect()
     }
 }
 
@@ -163,7 +143,7 @@ impl PgPositionChangeCountsRepository {
         let rows = sqlx::query_as!(
             PositionChangeBucketRow,
             r#"
-            SELECT b.bucket AS "bucket_from!",
+            SELECT $5::TEXT AS "protocol!", b.bucket AS "bucket_from!",
                    COALESCE(SUM(h.opened), 0)::BIGINT AS "opened!",
                    COALESCE(SUM(h.vesting_locks), 0)::BIGINT AS "vesting_locks!",
                    COALESCE(SUM(h.permanent_locks), 0)::BIGINT AS "permanent_locks!",
@@ -190,6 +170,6 @@ impl PgPositionChangeCountsRepository {
         .await
         .map_err(map_sqlx_error)?;
 
-        Ok(rows.into_iter().map(|r| r.into_bucket(protocol)).collect())
+        rows.into_iter().map(ProtocolBucket::try_from).collect()
     }
 }

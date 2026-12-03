@@ -338,8 +338,9 @@ fn day() -> FrozenPeriod {
 }
 
 /// Mutation: either bound of the period dropped, the protocol not filtered, an unvalued deposit
-/// counted as valued or as 0 in the mean or the median — each read off the totals below; or the
-/// mean served at its average's scale, `5.0000000000000000` on the wire.
+/// counted as valued or as 0 in the mean or the median — each read off the totals below; the
+/// mean served at its average's scale, `5.0000000000000000` on the wire; or a bucket's protocol
+/// not the one read.
 #[sqlx::test]
 async fn the_totals_count_the_deposits_and_average_the_valued_ones(pool: PgPool) {
     let damm = "meteora_damm_v2";
@@ -365,6 +366,7 @@ async fn the_totals_count_the_deposits_and_average_the_valued_ones(pool: PgPool)
     let wire = |mean: Option<Decimal>| mean.map(|m| m.to_string());
     assert_eq!(wire(totals.mean_usd), Some("5".to_owned()));
     assert_eq!(hours[21].from, at(3));
+    assert!(hours.iter().all(|h| h.protocol == Protocol::MeteoraDammV2));
     assert_eq!(wire(hours[21].value.mean_usd), Some("1.5".to_owned()));
     assert_eq!(
         totals,

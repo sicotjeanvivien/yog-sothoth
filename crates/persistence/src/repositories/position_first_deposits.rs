@@ -1,9 +1,12 @@
 //! PostgreSQL implementation of [`PositionFirstDepositsLookup`]: the first deposits yog-analytic
 //! wrote, by protocol over a period, whole or by bucket.
 
+mod rows;
+
 use async_trait::async_trait;
 use chrono::{DateTime, TimeDelta, Utc};
-use sqlx::{PgPool, types::BigDecimal};
+use rows::{FirstDepositsBucketRow, FirstDepositsRow};
+use sqlx::PgPool;
 use yog_core::{
     RepositoryResult,
     domain::{
@@ -12,50 +15,7 @@ use yog_core::{
     },
 };
 
-use crate::repositories::helper::{convert_bigdecimal_to_decimal, interval_of, map_sqlx_error};
-
-struct FirstDepositsRow {
-    deposits: i64,
-    deposits_valued: i64,
-    mean_usd: Option<BigDecimal>,
-    median_usd: Option<BigDecimal>,
-}
-
-impl TryFrom<FirstDepositsRow> for PositionFirstDeposits {
-    type Error = yog_core::RepositoryError;
-
-    fn try_from(row: FirstDepositsRow) -> Result<Self, Self::Error> {
-        Ok(Self {
-            deposits: row.deposits,
-            deposits_valued: row.deposits_valued,
-            // ⚠️ `AVG` answers at a scale of 16 or more: `5.0000000000000000` on the wire.
-            mean_usd: row
-                .mean_usd
-                .map(|v| convert_bigdecimal_to_decimal(v, "mean_usd").map(|d| d.normalize()))
-                .transpose()?,
-            median_usd: row
-                .median_usd
-                .map(|v| convert_bigdecimal_to_decimal(v, "median_usd"))
-                .transpose()?,
-        })
-    }
-}
-
-struct FirstDepositsBucketRow {
-    bucket_from: DateTime<Utc>,
-    deposits: i64,
-    deposits_valued: i64,
-    mean_usd: Option<BigDecimal>,
-    median_usd: Option<BigDecimal>,
-}
-
-/// The bounds of a series: buckets of `width` from `from` to `as_of`, none before `covered_since`.
-struct SeriesBounds {
-    from: DateTime<Utc>,
-    as_of: DateTime<Utc>,
-    covered_since: DateTime<Utc>,
-    width: TimeDelta,
-}
+use crate::repositories::helper::{SeriesBounds, interval_of, map_sqlx_error};
 
 pub struct PgPositionFirstDepositsRepository {
     pool: PgPool,
@@ -113,7 +73,7 @@ impl PositionFirstDepositsLookup for PgPositionFirstDepositsRepository {
         period: &FrozenPeriod,
         protocol: Protocol,
     ) -> RepositoryResult<Vec<ProtocolBucket<PositionFirstDeposits>>> {
-        self.list_series(frozen_bounds(period, TimeDelta::hours(1)), protocol)
+        self.list_series(SeriesBounds::frozen(period, TimeDelta::hours(1)), protocol)
             .await
     }
 
@@ -123,7 +83,7 @@ impl PositionFirstDepositsLookup for PgPositionFirstDepositsRepository {
         width: TimeDelta,
         protocol: Protocol,
     ) -> RepositoryResult<Vec<ProtocolBucket<PositionFirstDeposits>>> {
-        self.list_series(frozen_bounds(period, width), protocol)
+        self.list_series(SeriesBounds::frozen(period, width), protocol)
             .await
     }
 
@@ -132,22 +92,8 @@ impl PositionFirstDepositsLookup for PgPositionFirstDepositsRepository {
         period: &TranchePeriod,
         protocol: Protocol,
     ) -> RepositoryResult<Vec<ProtocolBucket<PositionFirstDeposits>>> {
-        let bounds = SeriesBounds {
-            from: period.from,
-            as_of: period.as_of,
-            covered_since: period.covered_since,
-            width: TimeDelta::minutes(5),
-        };
-        self.list_series(bounds, protocol).await
-    }
-}
-
-fn frozen_bounds(period: &FrozenPeriod, width: TimeDelta) -> SeriesBounds {
-    SeriesBounds {
-        from: period.from,
-        as_of: period.as_of,
-        covered_since: period.covered_since,
-        width,
+        self.list_series(SeriesBounds::tranches(period), protocol)
+            .await
     }
 }
 
@@ -190,7 +136,8 @@ impl PgPositionFirstDepositsRepository {
         let rows = sqlx::query_as!(
             FirstDepositsBucketRow,
             r#"
-            SELECT b.bucket AS "bucket_from!", COALESCE(d.deposits, 0) AS "deposits!",
+            SELECT $5::TEXT AS "protocol!", b.bucket AS "bucket_from!",
+                   COALESCE(d.deposits, 0) AS "deposits!",
                    COALESCE(d.deposits_valued, 0) AS "deposits_valued!",
                    d.mean_usd, d.median_usd
               FROM generate_series($1::TIMESTAMPTZ, $2::TIMESTAMPTZ - $4::INTERVAL,
@@ -221,19 +168,6 @@ impl PgPositionFirstDepositsRepository {
         .await
         .map_err(map_sqlx_error)?;
 
-        rows.into_iter()
-            .map(|row| {
-                Ok(ProtocolBucket {
-                    protocol,
-                    from: row.bucket_from,
-                    value: PositionFirstDeposits::try_from(FirstDepositsRow {
-                        deposits: row.deposits,
-                        deposits_valued: row.deposits_valued,
-                        mean_usd: row.mean_usd,
-                        median_usd: row.median_usd,
-                    })?,
-                })
-            })
-            .collect()
+        rows.into_iter().map(ProtocolBucket::try_from).collect()
     }
 }
