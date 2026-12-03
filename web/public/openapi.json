@@ -10722,7 +10722,7 @@
                 }
               }
             },
-            "description": "The first deposits of the positions the protocol opened in a pool that already existed, by `interval`, valued, from their coverage."
+            "description": "The first deposits of the positions the protocol opened in a pool that already existed, in the last 30 days, by `interval`, valued, from their coverage."
           },
           "401": {
             "content": {
@@ -10784,7 +10784,7 @@
                 }
               }
             },
-            "description": "The first deposits of the positions the protocol opened in a pool that already existed, over the window, valued; no row while they do not cover the window whole."
+            "description": "The first deposits of the positions the protocol opened in a pool that already existed, in the last 30 days, over the window, valued; no row while they do not cover the window whole."
           },
           "401": {
             "content": {

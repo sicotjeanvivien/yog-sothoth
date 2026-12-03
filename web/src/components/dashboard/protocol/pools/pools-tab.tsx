@@ -297,6 +297,7 @@ async function LargestDeposits({ period, protocol }: TabProps) {
 async function LifeCycle({ period, protocol }: TabProps) {
   const t = await getTranslations("Dashboard.Protocol.pools.life");
   const tPeriod = await getTranslations("Dashboard.Overview.period");
+  const tError = await getTranslations("Dashboard.Overview.error");
   const title = t("title", { period: tPeriod(`short.${period}`) });
 
   let changes, moves, deposits;
@@ -304,9 +305,9 @@ async function LifeCycle({ period, protocol }: TabProps) {
     [changes, moves, deposits] = await Promise.all([
       fetchPositionChangeTotals(protocol, period),
       fetchLiquidityMoveTotals(protocol, period),
-      // ⚠️ Their failure blanks their own row only, not the counts beside it.
+      // ⚠️ Their failure is said on their own row only, not over the counts beside it.
       fetchPositionFirstDepositTotals(protocol, period).catch((err: unknown) => {
-        if (err instanceof ApiClientError) return null;
+        if (err instanceof ApiClientError) return err.details.kind;
         throw err;
       }),
     ]);
@@ -334,7 +335,8 @@ async function LifeCycle({ period, protocol }: TabProps) {
       count: lifeCountOf(moves.items, (r) => r.owners),
     },
   ];
-  const deposit = deposits === null ? null : firstDepositOf(deposits.items);
+  const failed = typeof deposits === "string" ? deposits : null;
+  const deposit = typeof deposits === "string" ? null : firstDepositOf(deposits.items);
 
   return (
     <section aria-label={title} className={LIFE_CLASS}>
@@ -365,7 +367,9 @@ async function LifeCycle({ period, protocol }: TabProps) {
             </div>
           </div>
           <div role="cell" className={`${NUM_CLASS} text-dash-ink`}>
-            {deposit === null ? (
+            {failed !== null ? (
+              <div className="text-[12px] text-dash-warn">{tError(failed)}</div>
+            ) : deposit === null ? (
               formatCount(null)
             ) : (
               <>

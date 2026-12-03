@@ -28,9 +28,10 @@ impl TryFrom<FirstDepositsRow> for PositionFirstDeposits {
         Ok(Self {
             deposits: row.deposits,
             deposits_valued: row.deposits_valued,
+            // ⚠️ `AVG` answers at a scale of 16 or more: `5.0000000000000000` on the wire.
             mean_usd: row
                 .mean_usd
-                .map(|v| convert_bigdecimal_to_decimal(v, "mean_usd"))
+                .map(|v| convert_bigdecimal_to_decimal(v, "mean_usd").map(|d| d.normalize()))
                 .transpose()?,
             median_usd: row
                 .median_usd

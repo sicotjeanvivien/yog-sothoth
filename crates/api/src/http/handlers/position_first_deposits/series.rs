@@ -19,7 +19,8 @@ use crate::http::{
     responses((
         status = 200,
         description = "The first deposits of the positions the protocol opened in a pool that \
-                       already existed, by `interval`, valued, from their coverage.",
+                       already existed, in the last 30 days, by `interval`, valued, from their \
+                       coverage.",
         body = SeriesResponse<ProtocolPositionFirstDepositsBucketResponse>
     ))
 )]

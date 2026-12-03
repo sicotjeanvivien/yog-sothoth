@@ -23,19 +23,31 @@ SELECT DISTINCT ON (l.position)
                     WHERE i.signature = c.signature AND i.timestamp = c.timestamp
                       AND i.pool_address = c.pool_address
                       AND i.timestamp >= $1::TIMESTAMPTZ - INTERVAL '30 days')
+   -- ⚠️ Two transactions of one slot whose order is unknown each count the other as earlier: the
+   -- position is left out rather than given a first deposit that may not be.
    AND NOT EXISTS (SELECT 1 FROM meteora_damm_v2_liquidity_events e
                     WHERE e.position = l.position AND e.pool_address = l.pool_address
                       AND e.liquidity_event_kind = 'add'
                       AND e.timestamp >= $1::TIMESTAMPTZ - INTERVAL '30 days'
                       AND e.timestamp >= c.timestamp AND e.timestamp <= l.timestamp
-                      AND (e.timestamp, e.slot, COALESCE(e.transaction_index, 0), e.event_index)
-                        < (l.timestamp, l.slot, COALESCE(l.transaction_index, 0), l.event_index))
+                      AND (((e.timestamp, e.slot) < (l.timestamp, l.slot))
+                           OR ((e.timestamp, e.slot) = (l.timestamp, l.slot)
+                               AND CASE WHEN e.signature = l.signature
+                                        THEN e.event_index < l.event_index
+                                        ELSE e.transaction_index IS NULL OR l.transaction_index IS NULL
+                                             OR e.transaction_index < l.transaction_index
+                                   END)))
    -- A position a split filled before any deposit holds moved liquidity, not a deposit.
    AND NOT EXISTS (SELECT 1 FROM meteora_damm_v2_split_position_events s
                     WHERE s.second_position = l.position AND s.pool_address = l.pool_address
                       AND s.timestamp >= $1::TIMESTAMPTZ - INTERVAL '30 days'
                       AND s.timestamp >= c.timestamp AND s.timestamp <= l.timestamp
-                      AND (s.timestamp, s.slot, COALESCE(s.transaction_index, 0), s.event_index)
-                        < (l.timestamp, l.slot, COALESCE(l.transaction_index, 0), l.event_index))
+                      AND (((s.timestamp, s.slot) < (l.timestamp, l.slot))
+                           OR ((s.timestamp, s.slot) = (l.timestamp, l.slot)
+                               AND CASE WHEN s.signature = l.signature
+                                        THEN s.event_index < l.event_index
+                                        ELSE s.transaction_index IS NULL OR l.transaction_index IS NULL
+                                             OR s.transaction_index < l.transaction_index
+                                   END)))
  ORDER BY l.position, l.timestamp, l.slot, COALESCE(l.transaction_index, 0), l.event_index,
           l.signature

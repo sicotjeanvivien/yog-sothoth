@@ -203,32 +203,37 @@ async fn a_position_born_with_its_pool_has_no_first_deposit(pool: PgPool) {
 }
 
 /// Mutation: an earlier add looked for in the tranche only, or among the deposits written —
-/// the add made before the measure started is in neither.
+/// the add made before the measure started is in neither; or two adds of one transaction taken
+/// against the order of their events.
 #[sqlx::test]
 async fn only_the_first_add_of_a_position_is_its_first_deposit(pool: PgPool) {
     let tranche = settled_hour() + Duration::minutes(10);
     let pool_x = setup_inflated_token(&pool, tranche).await;
     let earlier = tranche - Duration::hours(2);
     open(&pool, &pool_x, "twice", place("opening", earlier, 0)).await;
-    deposit(&pool, &pool_x, "twice", place("first", tranche, 0)).await;
-    deposit(&pool, &pool_x, "twice", place("second", tranche, 1)).await;
+    deposit(&pool, &pool_x, "twice", place("one-tx", tranche, 0)).await;
+    deposit(&pool, &pool_x, "twice", place("one-tx", tranche, 1)).await;
     open(&pool, &pool_x, "before", place("opening-2", earlier, 0)).await;
     deposit(&pool, &pool_x, "before", place("unmeasured", earlier, 1)).await;
     deposit(&pool, &pool_x, "before", place("again", tranche, 0)).await;
 
     value(&pool, tranche, tranche).await;
 
-    let twice = first_deposits(&pool, "twice").await;
-    assert_eq!(twice.len(), 1);
-    assert_eq!(twice[0].0, "first");
+    let twice: Vec<i32> = sqlx::query_scalar(
+        "SELECT event_index FROM analytic_position_first_deposits WHERE position = 'twice'",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(twice, [0]);
     assert_eq!(first_deposits(&pool, "before").await, vec![]);
 }
 
 /// Mutation: the transaction's index in the block dropped from the chain order — the later
-/// transaction of the slot taken; or two adds tied on the whole order both written, which the
-/// key refuses and the cycle with it.
+/// transaction of the slot taken; or two transactions of one slot without their order resolved on
+/// the events' indexes inside them — a first deposit written that may not be one.
 #[sqlx::test]
-async fn two_adds_of_one_slot_give_one_first_deposit_the_earlier_transactions(pool: PgPool) {
+async fn two_adds_of_one_slot_take_the_earlier_transactions_or_none_when_unknown(pool: PgPool) {
     let tranche = settled_hour() + Duration::minutes(10);
     let pool_x = setup_inflated_token(&pool, tranche).await;
     let earlier = tranche - Duration::hours(2);
@@ -239,13 +244,17 @@ async fn two_adds_of_one_slot_give_one_first_deposit_the_earlier_transactions(po
     open(&pool, &pool_x, "tied", place("opening-2", earlier, 0)).await;
     deposit(&pool, &pool_x, "tied", place("tie-b", tranche, 0)).await;
     deposit(&pool, &pool_x, "tied", place("tie-a", tranche, 0)).await;
+    open(&pool, &pool_x, "unknown", place("opening-3", earlier, 0)).await;
+    deposit(&pool, &pool_x, "unknown", place("ran-first", tranche, 4)).await;
+    deposit(&pool, &pool_x, "unknown", place("ran-second", tranche, 1)).await;
 
     value(&pool, tranche, tranche).await;
 
     let ordered = first_deposits(&pool, "ordered").await;
     assert_eq!(ordered.len(), 1);
     assert_eq!(ordered[0].0, "z-first");
-    assert_eq!(first_deposits(&pool, "tied").await.len(), 1);
+    assert_eq!(first_deposits(&pool, "tied").await, vec![]);
+    assert_eq!(first_deposits(&pool, "unknown").await, vec![]);
 }
 
 /// Mutation: the splits into the position not checked.
@@ -264,12 +273,11 @@ async fn a_position_a_split_filled_before_its_first_add_has_no_first_deposit(poo
 }
 
 /// Mutation: the 30-day bound counted from the add — a tranche written late would take an add
-/// whose earlier ones the liquidity's retention already dropped.
+/// whose earlier ones the liquidity's retention already dropped (`settled_hour` is 3 h back).
 #[sqlx::test]
 async fn a_position_opened_more_than_30_days_ago_or_never_seen_has_no_first_deposit(pool: PgPool) {
     let tranche = settled_hour() + Duration::minutes(10);
     let pool_x = setup_inflated_token(&pool, tranche).await;
-    // Within 30 days of the add, not of now: `settled_hour` is at least three hours back.
     let old = tranche - Duration::days(30) + Duration::hours(1);
     open(&pool, &pool_x, "old", place("opening", old, 0)).await;
     deposit(&pool, &pool_x, "old", place("deposit", tranche, 0)).await;
@@ -330,7 +338,8 @@ fn day() -> FrozenPeriod {
 }
 
 /// Mutation: either bound of the period dropped, the protocol not filtered, an unvalued deposit
-/// counted as valued or as 0 in the mean or the median — each read off the totals below.
+/// counted as valued or as 0 in the mean or the median — each read off the totals below; or the
+/// mean served at its average's scale, `5.0000000000000000` on the wire.
 #[sqlx::test]
 async fn the_totals_count_the_deposits_and_average_the_valued_ones(pool: PgPool) {
     let damm = "meteora_damm_v2";
@@ -348,7 +357,15 @@ async fn the_totals_count_the_deposits_and_average_the_valued_ones(pool: PgPool)
         .find_totals(&day(), Protocol::MeteoraDammV2)
         .await
         .unwrap();
+    let hours = repository
+        .list_hourly(&day(), Protocol::MeteoraDammV2)
+        .await
+        .unwrap();
 
+    let wire = |mean: Option<Decimal>| mean.map(|m| m.to_string());
+    assert_eq!(wire(totals.mean_usd), Some("5".to_owned()));
+    assert_eq!(hours[21].from, at(3));
+    assert_eq!(wire(hours[21].value.mean_usd), Some("1.5".to_owned()));
     assert_eq!(
         totals,
         PositionFirstDeposits {

@@ -109,8 +109,9 @@ is when the claims started being measured.
 The first `add` of a DAMM v2 position is its first deposit, written with the value its move was
 just given in the same tranche, `NULL` when the move is unvalued — at its own instant, in the
 transaction that opened the position or a later one. First is in the chain's order: instant,
-slot, the transaction's index in the block, the event's in the transaction; one add per position
-whatever ties. A position is left out when the transaction that opened it created its pool (the
+slot, the transaction's index in the block, the event's in the transaction; two transactions of
+one slot whose order is unknown leave the position out, as there is no knowing which came first.
+A position is also left out when the transaction that opened it created its pool (the
 pool's creation is not a deposit; another pool's creation in that transaction does not count),
 when a split filled it before its first `add` (moved liquidity, not a deposit), and when its
 opening was not seen in the last 30 days, counted from the cycle, not the `add`: the liquidity

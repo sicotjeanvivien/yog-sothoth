@@ -20,8 +20,8 @@ use crate::http::{
     responses((
         status = 200,
         description = "The first deposits of the positions the protocol opened in a pool that \
-                       already existed, over the window, valued; no row while they do not cover \
-                       the window whole.",
+                       already existed, in the last 30 days, over the window, valued; no row \
+                       while they do not cover the window whole.",
         body = WindowedResponse<ProtocolPositionFirstDepositsResponse>
     ))
 )]
