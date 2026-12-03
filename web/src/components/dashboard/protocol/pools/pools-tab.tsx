@@ -304,7 +304,11 @@ async function LifeCycle({ period, protocol }: TabProps) {
     [changes, moves, deposits] = await Promise.all([
       fetchPositionChangeTotals(protocol, period),
       fetchLiquidityMoveTotals(protocol, period),
-      fetchPositionFirstDepositTotals(protocol, period),
+      // ⚠️ Their failure blanks their own row only, not the counts beside it.
+      fetchPositionFirstDepositTotals(protocol, period).catch((err: unknown) => {
+        if (err instanceof ApiClientError) return null;
+        throw err;
+      }),
     ]);
   } catch (err) {
     if (err instanceof ApiClientError) {
@@ -330,7 +334,7 @@ async function LifeCycle({ period, protocol }: TabProps) {
       count: lifeCountOf(moves.items, (r) => r.owners),
     },
   ];
-  const deposit = firstDepositOf(deposits.items);
+  const deposit = deposits === null ? null : firstDepositOf(deposits.items);
 
   return (
     <section aria-label={title} className={LIFE_CLASS}>
@@ -374,6 +378,7 @@ async function LifeCycle({ period, protocol }: TabProps) {
                 <div className="font-dash-mono text-[11px] text-dash-ink-3">
                   {t("firstDepositMark", {
                     valued: formatCount(deposit.valued),
+                    valuedCount: deposit.valued,
                     total: formatCount(deposit.total),
                   })}
                 </div>

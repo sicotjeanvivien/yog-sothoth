@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- ⚠️ After the tranche's moves: a deposit takes the value its move was just written with.\nINSERT INTO analytic_position_first_deposits (\n    position, signature, event_index, timestamp, bucket, pool_address, protocol, amount_usd\n)\n-- ⚠️ One row per position: two adds of one slot can tie on the whole chain order.\nSELECT DISTINCT ON (l.position)\n       l.position, l.signature, l.event_index, l.timestamp, $1, l.pool_address, $2, m.amount_usd\n  FROM meteora_damm_v2_liquidity_events l\n  -- ⚠️ Opened within the last 30 days, which the liquidity keeps: only then is an earlier add still\n  -- stored, even for a tranche written late. The `$1` bounds let the planner skip older chunks.\n  JOIN meteora_damm_v2_create_position_events c\n    ON c.position = l.position AND c.pool_address = l.pool_address\n   AND c.timestamp <= l.timestamp AND c.timestamp >= now() - INTERVAL '30 days'\n   AND c.timestamp >= $1::TIMESTAMPTZ - INTERVAL '30 days'\n   AND c.timestamp < $1::TIMESTAMPTZ + $3::INTERVAL\n  JOIN analytic_liquidity_moves m\n    ON m.signature = l.signature AND m.event_index = l.event_index AND m.timestamp = l.timestamp\n   AND m.timestamp >= $1 AND m.timestamp < $1::TIMESTAMPTZ + $3::INTERVAL\n WHERE l.liquidity_event_kind = 'add'\n   AND l.timestamp >= $1 AND l.timestamp < $1::TIMESTAMPTZ + $3::INTERVAL\n   -- A position born with its pool received the pool's creation, not a deposit.\n   AND NOT EXISTS (SELECT 1 FROM meteora_damm_v2_initialize_pool_events i\n                    WHERE i.signature = c.signature AND i.timestamp = c.timestamp\n                      AND i.pool_address = c.pool_address\n                      AND i.timestamp >= $1::TIMESTAMPTZ - INTERVAL '30 days')\n   AND NOT EXISTS (SELECT 1 FROM meteora_damm_v2_liquidity_events e\n                    WHERE e.position = l.position AND e.pool_address = l.pool_address\n                      AND e.liquidity_event_kind = 'add'\n                      AND e.timestamp >= $1::TIMESTAMPTZ - INTERVAL '30 days'\n                      AND e.timestamp >= c.timestamp AND e.timestamp <= l.timestamp\n                      AND (e.timestamp, e.slot, COALESCE(e.transaction_index, 0), e.event_index)\n                        < (l.timestamp, l.slot, COALESCE(l.transaction_index, 0), l.event_index))\n   -- A position a split filled before any deposit holds moved liquidity, not a deposit.\n   AND NOT EXISTS (SELECT 1 FROM meteora_damm_v2_split_position_events s\n                    WHERE s.second_position = l.position AND s.pool_address = l.pool_address\n                      AND s.timestamp >= $1::TIMESTAMPTZ - INTERVAL '30 days'\n                      AND s.timestamp >= c.timestamp AND s.timestamp <= l.timestamp\n                      AND (s.timestamp, s.slot, COALESCE(s.transaction_index, 0), s.event_index)\n                        < (l.timestamp, l.slot, COALESCE(l.transaction_index, 0), l.event_index))\n ORDER BY l.position, l.timestamp, l.slot, COALESCE(l.transaction_index, 0), l.event_index,\n          l.signature\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Text",
+        "Interval"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1e1cb3d43c4129814cfa9d78346a7ec1874d71aa2ae8927d72859b6c2b9b45a0"
+}

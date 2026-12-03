@@ -295,6 +295,7 @@ There is no central registry. A protocol is added by writing isolated per-protoc
 | `SwapActivityPart` (`core/src/domain/swap_activity/part.rs`), `protocol_part` (`persistence/src/repositories/swap_activity/rows.rs`) and `meteora_damm_v2_of` (`api/src/http/dto/response/swaps/activity/`) | `core`, `persistence`, `api` | the part of a swaps row only the protocol has, and its block in the swaps responses |
 | `PgRotationRunRepository::find_measured_since` | `persistence` | when the protocol's rotation runs are measured from (`None` while its writer does not draw them) |
 | `PgClaimTotalsRepository::find_measured_since` | `persistence` | when the protocol's claims are valued from (`None` while its writer does not value them) |
+| `PgPositionFirstDepositsRepository::find_measured_since` | `persistence` | when the protocol's first deposits are written from (`None` while its writer does not write them) |
 | `PgPositionChangeCountsRepository::list_tranches` | `persistence` | the protocol's position changes per five-minute tranche, read from its own `*_position_changes_every` function (empty without one) |
 | `SwapEvent`, `LiquidityChangeEvent`, `PoolCreationEvent`, `PositionChangeEvent`, `PositionFeeClaimEvent`, `ProtocolFeeClaimEvent`, `RewardClaimEvent`, `RewardChangeEvent`, `PoolChangeEvent` and their `From` in `http/dto/response/` | `core`, `api` | the protocol's variant and its block in the on-chain lists |
 | `formatProtocolLabel` (`web/src/lib/format/format-protocol.ts`) | `web` | display label |

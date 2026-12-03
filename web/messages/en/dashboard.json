@@ -392,7 +392,7 @@
           "firstDeposit": "Deposit at opening",
           "firstDepositEvent": "1st add_liquidity",
           "firstDepositValue": "mean {mean} · median {median}",
-          "firstDepositMark": "{valued} deposits valued of {total}"
+          "firstDepositMark": "{valued} {valuedCount, plural, one {deposit} other {deposits}} valued of {total}"
         }
       },
       "activity": {

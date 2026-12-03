@@ -48,17 +48,30 @@ async fn open(pool: &PgPool, address: &str, position: &str, p: Place<'_>) {
 }
 
 async fn deposit(pool: &PgPool, address: &str, position: &str, p: Place<'_>) {
+    deposit_in_transaction(pool, address, position, p, None).await;
+}
+
+/// An add whose transaction has `transaction` as its index in the block, all in slot 0.
+async fn deposit_in_transaction(
+    pool: &PgPool,
+    address: &str,
+    position: &str,
+    p: Place<'_>,
+    transaction: Option<i64>,
+) {
     sqlx::query(
         "INSERT INTO meteora_damm_v2_liquidity_events
            (pool_address, signature, liquidity_event_kind, amount_a, amount_b, liquidity_delta,
-            reserve_a_after, reserve_b_after, position, owner, timestamp, slot, event_index)
-         VALUES ($1, $2, 'add', 10000000, 100000000, 0, 0, 0, $3, 'owner', $4, 0, $5)",
+            reserve_a_after, reserve_b_after, position, owner, timestamp, slot, event_index,
+            transaction_index)
+         VALUES ($1, $2, 'add', 10000000, 100000000, 0, 0, 0, $3, 'owner', $4, 0, $5, $6)",
     )
     .bind(address)
     .bind(p.signature)
     .bind(position)
     .bind(p.at)
     .bind(p.index)
+    .bind(transaction)
     .execute(pool)
     .await
     .unwrap();
@@ -158,7 +171,8 @@ async fn a_first_add_is_the_deposit_in_its_opening_transaction_or_a_later_one(po
     );
 }
 
-/// Mutation: the opening's transaction not checked for a pool's creation.
+/// Mutation: the opening's transaction not checked for a pool's creation, or checked for any
+/// pool's — a position opened beside another pool's birth left out.
 #[sqlx::test]
 async fn a_position_born_with_its_pool_has_no_first_deposit(pool: PgPool) {
     let tranche = settled_hour() + Duration::minutes(10);
@@ -167,10 +181,25 @@ async fn a_position_born_with_its_pool_has_no_first_deposit(pool: PgPool) {
     birth(&pool, &pool_x, place("creation", earlier, 0)).await;
     open(&pool, &pool_x, "born", place("creation", earlier, 1)).await;
     deposit(&pool, &pool_x, "born", place("deposit", tranche, 0)).await;
+    birth(
+        &pool,
+        &pk(40).to_string(),
+        place("other-creation", earlier, 0),
+    )
+    .await;
+    open(
+        &pool,
+        &pool_x,
+        "beside",
+        place("other-creation", earlier, 1),
+    )
+    .await;
+    deposit(&pool, &pool_x, "beside", place("deposit-2", tranche, 0)).await;
 
     value(&pool, tranche, tranche).await;
 
     assert_eq!(first_deposits(&pool, "born").await, vec![]);
+    assert_eq!(first_deposits(&pool, "beside").await.len(), 1);
 }
 
 /// Mutation: an earlier add looked for in the tranche only, or among the deposits written —
@@ -195,6 +224,30 @@ async fn only_the_first_add_of_a_position_is_its_first_deposit(pool: PgPool) {
     assert_eq!(first_deposits(&pool, "before").await, vec![]);
 }
 
+/// Mutation: the transaction's index in the block dropped from the chain order — the later
+/// transaction of the slot taken; or two adds tied on the whole order both written, which the
+/// key refuses and the cycle with it.
+#[sqlx::test]
+async fn two_adds_of_one_slot_give_one_first_deposit_the_earlier_transactions(pool: PgPool) {
+    let tranche = settled_hour() + Duration::minutes(10);
+    let pool_x = setup_inflated_token(&pool, tranche).await;
+    let earlier = tranche - Duration::hours(2);
+    open(&pool, &pool_x, "ordered", place("opening", earlier, 0)).await;
+    let (first, second) = (place("z-first", tranche, 0), place("a-second", tranche, 0));
+    deposit_in_transaction(&pool, &pool_x, "ordered", first, Some(3)).await;
+    deposit_in_transaction(&pool, &pool_x, "ordered", second, Some(7)).await;
+    open(&pool, &pool_x, "tied", place("opening-2", earlier, 0)).await;
+    deposit(&pool, &pool_x, "tied", place("tie-b", tranche, 0)).await;
+    deposit(&pool, &pool_x, "tied", place("tie-a", tranche, 0)).await;
+
+    value(&pool, tranche, tranche).await;
+
+    let ordered = first_deposits(&pool, "ordered").await;
+    assert_eq!(ordered.len(), 1);
+    assert_eq!(ordered[0].0, "z-first");
+    assert_eq!(first_deposits(&pool, "tied").await.len(), 1);
+}
+
 /// Mutation: the splits into the position not checked.
 #[sqlx::test]
 async fn a_position_a_split_filled_before_its_first_add_has_no_first_deposit(pool: PgPool) {
@@ -210,15 +263,14 @@ async fn a_position_a_split_filled_before_its_first_add_has_no_first_deposit(poo
     assert_eq!(first_deposits(&pool, "split").await, vec![]);
 }
 
-/// Mutation: the 30-day bound on the opening dropped — an earlier add past the liquidity's
-/// retention could no longer be seen.
+/// Mutation: the 30-day bound counted from the add — a tranche written late would take an add
+/// whose earlier ones the liquidity's retention already dropped.
 #[sqlx::test]
-async fn a_position_opened_more_than_30_days_before_or_never_seen_has_no_first_deposit(
-    pool: PgPool,
-) {
+async fn a_position_opened_more_than_30_days_ago_or_never_seen_has_no_first_deposit(pool: PgPool) {
     let tranche = settled_hour() + Duration::minutes(10);
     let pool_x = setup_inflated_token(&pool, tranche).await;
-    let old = tranche - Duration::days(30) - Duration::minutes(1);
+    // Within 30 days of the add, not of now: `settled_hour` is at least three hours back.
+    let old = tranche - Duration::days(30) + Duration::hours(1);
     open(&pool, &pool_x, "old", place("opening", old, 0)).await;
     deposit(&pool, &pool_x, "old", place("deposit", tranche, 0)).await;
     deposit(&pool, &pool_x, "unseen", place("deposit-2", tranche, 0)).await;

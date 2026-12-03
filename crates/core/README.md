@@ -59,6 +59,8 @@ core/src/
 │   │                       split and closed — PositionChangeCountsLookup)
 │   ├── claim_totals/      (ClaimTotals, the claims of fees or rewards by protocol —
 │   │                       ClaimTotalsLookup)
+│   ├── position_first_deposits/ (PositionFirstDeposits, the first deposits of the positions
+│   │                       opened in a pool that already existed — PositionFirstDepositsLookup)
 │   ├── protocol_tvl/      (ProtocolTvl, a reading at an instant; ProtocolTvlChange, from the
 │   │                       reading a window before; TvlChangeTotal — ProtocolTvlLookup;
 │   │                       ProtocolTvlPart, the part only one protocol has)
@@ -306,7 +308,7 @@ Each domain aggregate that needs persistence declares a repository trait in its 
 At runtime, the connected Postgres role determines which methods actually succeed: calling `insert` from the api process fails with `permission denied` from Postgres itself, by design (see [Database roles](../README.md#database-roles)). Where a trait's write side and read side have disjoint consumers, the trait is split per consumer — one lens per process, same `Pg*` struct behind both. The write/owning side keeps the `*Repository` name; read lenses are named by intent, from a deliberately small vocabulary:
 
 - **`*Feed`** — a cursor-paginated listing in a fixed order (`SignalFeed` by time, `TokenActivityFeed` by volume, `LiveEventFeed` by id, one table at a time).
-- **`*Lookup`** — point reads by key or of a projection (`TokenMetadataLookup`, `TokenPriceLookup`, `NetworkStatusLookup`, `ProtocolActivityLookup`, and the produced resources by scope: `SwapActivityLookup`, `PoolCreationsLookup`, `LiquidityMoveLookup`, `ClaimTotalsLookup`, `ProtocolTvlLookup`, `DiscoveredTvlLookup`).
+- **`*Lookup`** — point reads by key or of a projection (`TokenMetadataLookup`, `TokenPriceLookup`, `NetworkStatusLookup`, `ProtocolActivityLookup`, and the produced resources by scope: `SwapActivityLookup`, `PoolCreationsLookup`, `LiquidityMoveLookup`, `ClaimTotalsLookup`, `PositionFirstDepositsLookup`, `ProtocolTvlLookup`, `DiscoveredTvlLookup`).
 - **`PoolCatalog`** — the consultation surface of the pool registry (batch lookup + counts).
 - **`PoolAccountResolver`** — context's property-backfill lens, named by its capability.
 
