@@ -277,6 +277,12 @@ fn api_routes(
             handlers::position_changes::series::get_protocol_position_change_series
         ))
         .routes(routes!(
+            handlers::position_first_deposits::totals::get_protocol_position_first_deposit_totals
+        ))
+        .routes(routes!(
+            handlers::position_first_deposits::series::get_protocol_position_first_deposit_series
+        ))
+        .routes(routes!(
             handlers::liquidity_moves::series::get_protocol_liquidity_moves_series
         ))
         .routes(routes!(

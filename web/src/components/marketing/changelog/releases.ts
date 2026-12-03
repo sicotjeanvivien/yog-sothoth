@@ -34,8 +34,21 @@ export const RELEASES: readonly Release[] = [
   {
     version: "v0.14.0",
     date: "2026-11-30",
-    summary: "The swap series of the API name their per-bucket totals bucketTotals, so total is one object wherever it appears; an advisory on a Solana SDK dependency is accepted.",
+    summary: "The DAMM v2 page says what a position opened in an existing pool first receives; the swap series of the API name their per-bucket totals bucketTotals, so total is one object wherever it appears; an advisory on a Solana SDK dependency is accepted.",
     sections: [
+      {
+        kind: "features",
+        items: [
+          {
+            text: "The positions' life cycle, in the advanced mode of a protocol's page, shows the deposit at opening: the mean and the median of the first liquidity added to a position opened in a pool that already existed, with how many were valued. Measured from this release on.",
+            technical: false,
+          },
+          {
+            text: "/api/protocols/{protocol}/position-first-deposits/totals and /series: the first deposits, the valued ones, their mean and median value, written by yog-analytic into analytic_position_first_deposits (migration 059), kept 31 days.",
+            technical: true,
+          },
+        ],
+      },
       {
         kind: "fixes",
         items: [

@@ -27,6 +27,7 @@ pub(super) mod pool_discoveries;
 pub(super) mod pools;
 pub(super) mod position_changes;
 pub(super) mod position_fee_claims;
+pub(super) mod position_first_deposits;
 pub(super) mod protocol_fee_claims;
 pub(super) mod protocols;
 pub(super) mod reward_changes;

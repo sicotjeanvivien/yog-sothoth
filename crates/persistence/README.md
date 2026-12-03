@@ -32,7 +32,8 @@ persistence/
 │   │   │                     protocol for its facts — DAMM v2 today)
 │   │   ├── helper/          (pubkey/u64/u128 conversions, pagination helpers,
 │   │   │                     sqlx error mapping, event_page for the on-chain
-│   │   │                     lists' cursor and page cut, live_records for the live reads)
+│   │   │                     lists' cursor and page cut, live_records for the live reads,
+│   │   │                     series_bounds for the buckets of a measure's series)
 │   │   ├── meteora/damm_v2/ (per-event-kind event repositories — 19 today —
 │   │   │                     plus the cp-amm pool-properties satellite)
 │   │   ├── meteora/dlmm/    (the DLMM pool-properties satellite; no event
@@ -40,7 +41,7 @@ persistence/
 │   │   ├── pool/, pool_current_state.rs (the registry, and the catalog the API pages:
 │   │   │                     a page of keys first, then their entries)
 │   │   ├── swap_activity/, pool_creations/, liquidity_moves/, discovered_tvl/, protocol_tvl.rs,
-│   │   │   claim_totals.rs, position_change_counts.rs
+│   │   │   claim_totals/, position_first_deposits/, position_change_counts/
 │   │   │                     (the produced resources the API reads by scope:
 │   │   │                     every protocol, one protocol, one pool)
 │   │   ├── swap_event/, liquidity_change_event/, pool_creation_event/, …, pool_change_event/
@@ -459,7 +460,7 @@ Requiring the whole window makes the sub-total unrepresentable.
 `SUM` skipping NULLs is also why the analytics repositories ship **coverage
 counters**
 next to the sums (`pool_hours_valued` / `pool_hours` for the swaps,
-`moves_valued` / `moves`, `claims_valued` / `claims`, `pools_priced` /
+`moves_valued` / `moves`, `claims_valued` / `claims`, `deposits_valued` / `deposits`, `pools_priced` /
 `pools_unvalued` for the TVL): the value alone cannot say how complete it
 is. Adding a new aggregate over a valued view means adding its coverage too.
 
@@ -731,6 +732,14 @@ being the claims' coverage. `claim_totals.rs` reads their totals over the frozen
 rows themselves — the distinct owners do not add up by hour. `tests/analytic_claims.rs` holds
 the price rules, the totals and the coverage.
 
+**The first deposits (059).** Right after the moves, its own statement
+(`meteora_damm_v2_first_deposits_tranche.sql`) writes the first `add` of each position the
+tranche saw into `analytic_position_first_deposits`, with the value its move was just written
+with, kept 31 days; `analytic_tranches.first_deposits` marks the tranches written with them.
+`position_first_deposits.rs` reads the count, the valued ones, the mean and the median on the
+rows — a median does not add up by hour. `tests/analytic_first_deposits.rs` holds one case per
+rule, the totals and the coverage.
+
 **The positions' life cycle (044).** Each cycle rewrites its hours of
 `analytic_protocol_position_changes_hourly` whole, zero included: one count per position event
 — opened, vesting and permanent locks, splits, closed. The raw position events are kept without
@@ -738,7 +747,7 @@ limit, and 044 filled every hour since the first. `position_change_counts.rs` su
 frozen period; `liquidity_moves.rs` counts the distinct owners of the period's moves on the
 rows, which no sum of hours gives (`tests/position_change_counts.rs`, `tests/liquidity_moves.rs`).
 
-**Read by scope.** One repository per produced resource (`swap_activity.rs`, `pool_creations.rs`, `liquidity_moves.rs`, `claim_totals.rs`, `position_change_counts.rs`, `protocol_tvl.rs`, `discovered_tvl.rs`) reads the same tables for the routes under
+**Read by scope.** One repository per produced resource (`swap_activity.rs`, `pool_creations.rs`, `liquidity_moves.rs`, `claim_totals.rs`, `position_first_deposits.rs`, `position_change_counts.rs`, `protocol_tvl.rs`, `discovered_tvl.rs`) reads the same tables for the routes under
 the rules of `crates/api/README.md`: one static query per resource and cut, the protocol
 (`$n::TEXT IS NULL OR protocol = $n`) or the pool in the `WHERE`, so every one stays
 checked at compile time. The swaps by pool read `analytic_pool_hourly`, which 037 opens to

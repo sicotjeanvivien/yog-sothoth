@@ -1153,6 +1153,22 @@ export const zProtocolLiquidityTurnoverResponse = zLiquidityTurnoverResponse.and
 
 export type ProtocolLiquidityTurnoverResponse = z.infer<typeof zProtocolLiquidityTurnoverResponse>;
 
+export const zProtocolPositionFirstDepositsResponse = z.object({
+    deposits: zCount,
+    depositsValued: zCount,
+    meanUsd: zUnsignedDecimal.nullable(),
+    medianUsd: zUnsignedDecimal.nullable(),
+    protocol: zProtocolResponse
+});
+
+export type ProtocolPositionFirstDepositsResponse = z.infer<typeof zProtocolPositionFirstDepositsResponse>;
+
+export const zProtocolPositionFirstDepositsBucketResponse = zProtocolPositionFirstDepositsResponse.and(z.object({
+    from: z.iso.datetime({ offset: true })
+}));
+
+export type ProtocolPositionFirstDepositsBucketResponse = z.infer<typeof zProtocolPositionFirstDepositsBucketResponse>;
+
 export const zProtocolRotationRunBucketResponse = z.object({
     from: z.iso.datetime({ offset: true }),
     inRunsUsd: zUnsignedDecimal.nullable(),
@@ -1559,6 +1575,16 @@ export const zSeriesResponseProtocolPositionChangeBucketResponse = zWindowPeriod
 
 export type SeriesResponseProtocolPositionChangeBucketResponse = z.infer<typeof zSeriesResponseProtocolPositionChangeBucketResponse>;
 
+export const zSeriesResponseProtocolPositionFirstDepositsBucketResponse = zWindowPeriodResponse.and(z.object({
+    interval: zIntervalResponse,
+    items: z.array(zProtocolPositionFirstDepositsResponse.and(z.object({
+        from: z.iso.datetime({ offset: true })
+    }))),
+    window: zWindowResponse
+}));
+
+export type SeriesResponseProtocolPositionFirstDepositsBucketResponse = z.infer<typeof zSeriesResponseProtocolPositionFirstDepositsBucketResponse>;
+
 export const zSeriesResponseProtocolTvlResponse = zWindowPeriodResponse.and(z.object({
     interval: zIntervalResponse,
     items: z.array(z.object({
@@ -1749,6 +1775,19 @@ export const zWindowedResponseProtocolPositionChangeTotalsResponse = zWindowPeri
 }));
 
 export type WindowedResponseProtocolPositionChangeTotalsResponse = z.infer<typeof zWindowedResponseProtocolPositionChangeTotalsResponse>;
+
+export const zWindowedResponseProtocolPositionFirstDepositsResponse = zWindowPeriodResponse.and(z.object({
+    items: z.array(z.object({
+        deposits: zCount,
+        depositsValued: zCount,
+        meanUsd: zUnsignedDecimal.nullable(),
+        medianUsd: zUnsignedDecimal.nullable(),
+        protocol: zProtocolResponse
+    })),
+    window: zWindowResponse
+}));
+
+export type WindowedResponseProtocolPositionFirstDepositsResponse = z.infer<typeof zWindowedResponseProtocolPositionFirstDepositsResponse>;
 
 export const zWindowsResponse = z.object({
     items: z.array(zWindowRowResponse)
@@ -2445,6 +2484,42 @@ export const zGetProtocolPositionFeeClaimTotalsQuery = z.object({
 });
 
 export const zGetProtocolPositionFeeClaimTotalsResponse = zWindowedResponseProtocolClaimTotalsResponse;
+
+export const zGetProtocolPositionFirstDepositSeriesPath = z.object({
+    protocol: z.string()
+});
+
+export const zGetProtocolPositionFirstDepositSeriesQuery = z.object({
+    window: z.enum([
+        '1h',
+        '24h',
+        '7d',
+        '30d'
+    ]).optional(),
+    interval: z.enum([
+        '5m',
+        '1h',
+        '6h',
+        '1d'
+    ]).optional()
+});
+
+export const zGetProtocolPositionFirstDepositSeriesResponse = zSeriesResponseProtocolPositionFirstDepositsBucketResponse;
+
+export const zGetProtocolPositionFirstDepositTotalsPath = z.object({
+    protocol: z.string()
+});
+
+export const zGetProtocolPositionFirstDepositTotalsQuery = z.object({
+    window: z.enum([
+        '1h',
+        '24h',
+        '7d',
+        '30d'
+    ]).optional()
+});
+
+export const zGetProtocolPositionFirstDepositTotalsResponse = zWindowedResponseProtocolPositionFirstDepositsResponse;
 
 export const zListProtocolProtocolFeeClaimsPath = z.object({
     protocol: z.string()

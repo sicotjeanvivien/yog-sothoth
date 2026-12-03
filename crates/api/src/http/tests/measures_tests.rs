@@ -125,6 +125,7 @@ async fn one_error_is_one_message_on_every_series() {
         "/api/protocols/meteora_damm_v2/position-changes/series".to_owned(),
         "/api/protocols/meteora_damm_v2/position-fee-claims/series".to_owned(),
         "/api/protocols/meteora_damm_v2/reward-claims/series".to_owned(),
+        "/api/protocols/meteora_damm_v2/position-first-deposits/series".to_owned(),
     ] {
         let (status, _, detail) = get(&format!("{path}?window=24h&interval=5m")).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{path}");
@@ -173,6 +174,8 @@ async fn the_last_hour_and_its_step_are_refused_where_they_do_not_fit() {
         "/api/protocols/meteora_damm_v2/position-fee-claims/series?window=1h&interval=5m",
         "/api/protocols/meteora_damm_v2/reward-claims/totals?window=1h",
         "/api/protocols/meteora_damm_v2/reward-claims/series?window=7d&interval=1h",
+        "/api/protocols/meteora_damm_v2/position-first-deposits/totals?window=1h",
+        "/api/protocols/meteora_damm_v2/position-first-deposits/series?window=1h&interval=5m",
         "/api/protocols/meteora_damm_v2/position-changes/series?window=30d&interval=1d",
     ] {
         let (status, _, body) = get(uri).await;
@@ -190,6 +193,7 @@ async fn an_unknown_protocol_or_window_is_refused_in_problem_details() {
         "/api/protocols/meteora/pool-creations/totals",
         "/api/protocols/meteora/liquidity-moves/series?interval=1h",
         "/api/protocols/meteora/position-changes/totals",
+        "/api/protocols/meteora/position-first-deposits/totals",
         "/api/protocols/meteora/tvl",
         "/api/protocols/meteora/tvl/series?interval=1h",
         "/api/protocols/meteora/tvl/totals",

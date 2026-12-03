@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT COUNT(*) AS \"deposits!\", COUNT(amount_usd) AS \"deposits_valued!\",\n                   AVG(amount_usd) AS mean_usd,\n                   -- ⚠️ `percentile_cont` answers in double precision: back to NUMERIC for the wire.\n                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY amount_usd))::NUMERIC AS median_usd\n              FROM analytic_position_first_deposits\n             WHERE protocol = $3 AND timestamp >= $1 AND timestamp < $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "deposits!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "deposits_valued!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "mean_usd",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "median_usd",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "b3d6842b3cb6676907ec1b85bf66801d11a1939f3facd77e6ed1b701c2de417b"
+}

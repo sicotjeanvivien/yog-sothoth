@@ -3,6 +3,7 @@ mod live_records;
 mod pagination;
 mod parser;
 mod query_mod;
+mod series_bounds;
 
 pub(super) use event_page::{
     EventKey, MergedEventKey, finish_event_page, ids_of, in_key_order, instants_of,
@@ -17,3 +18,4 @@ pub(super) use parser::{
     parse_protocol,
 };
 pub(super) use query_mod::{QueryMode, resolve_query_mode};
+pub(super) use series_bounds::SeriesBounds;

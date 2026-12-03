@@ -6,7 +6,9 @@ use chrono::{DateTime, Duration, Utc};
 use rust_decimal::Decimal;
 use sqlx::PgPool;
 use sqlx::types::BigDecimal;
-use yog_core::domain::{ClaimTotals, ClaimTotalsLookup, FrozenPeriod, Protocol};
+use yog_core::domain::{
+    ClaimKind, ClaimTotals, ClaimTotalsLookup, FrozenPeriod, Protocol, ProtocolBucket,
+};
 use yog_persistence::PgClaimTotalsRepository;
 
 use super::analytic_liquidity::{dec, settled_hour, setup_inflated_token, setup_pool, value};
@@ -302,4 +304,56 @@ async fn the_claims_are_measured_from_the_first_tranche_whose_claims_were_valued
 
     assert_eq!(damm, Some(at(4)));
     assert_eq!(dlmm, None);
+}
+
+/// Mutation: a bucket before the coverage listed, a bucket without a claim left out, a claim summed
+/// into the wrong bucket, the protocol not filtered, or a bucket's protocol not the one read.
+#[sqlx::test]
+async fn the_series_lists_each_bucket_from_the_coverage_at_0_without_a_claim(pool: PgPool) {
+    for rewards in [false, true] {
+        let damm = "meteora_damm_v2";
+        insert_valued(&pool, rewards, ("early", damm, "carol"), Some("100"), at(7)).await;
+        insert_valued(&pool, rewards, ("a", damm, "alice"), Some("10"), at(3)).await;
+        insert_valued(&pool, rewards, ("b", damm, "alice"), Some("5"), at(1)).await;
+        insert_valued(&pool, rewards, ("c", damm, "bob"), None, at(2)).await;
+        insert_valued(
+            &pool,
+            rewards,
+            ("dlmm", "meteora_dlmm", "erin"),
+            Some("100"),
+            at(2),
+        )
+        .await;
+    }
+    let repository =
+        PgClaimTotalsRepository::new(setup_roles_and_connect_as(&pool, "yog_api").await);
+    let period = FrozenPeriod {
+        from: at(8),
+        as_of: at(0),
+        covered_since: at(6),
+    };
+    let bucket = |from, claims, claims_valued, amount_usd: i64, owners| ProtocolBucket {
+        protocol: Protocol::MeteoraDammV2,
+        from,
+        value: ClaimTotals {
+            claims,
+            claims_valued,
+            amount_usd: Decimal::from(amount_usd),
+            owners,
+        },
+    };
+    let expected = vec![
+        bucket(at(6), 0, 0, 0, 0),
+        bucket(at(4), 1, 1, 10, 1),
+        bucket(at(2), 2, 1, 5, 2),
+    ];
+
+    for kind in [ClaimKind::PositionFee, ClaimKind::Reward] {
+        let series = repository
+            .list_buckets(kind, &period, Duration::hours(2), Protocol::MeteoraDammV2)
+            .await
+            .unwrap();
+
+        assert_eq!(series, expected, "{kind:?}");
+    }
 }

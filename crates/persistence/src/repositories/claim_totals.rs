@@ -1,8 +1,11 @@
 //! PostgreSQL implementation of [`ClaimTotalsLookup`]: the claims yog-analytic valued, summed by
 //! protocol over a period, whole or by bucket.
 
+mod rows;
+
 use async_trait::async_trait;
 use chrono::{DateTime, TimeDelta, Utc};
+use rows::{ClaimBucketRow, ClaimTotalsRow};
 use sqlx::PgPool;
 use yog_core::{
     RepositoryResult,
@@ -12,43 +15,7 @@ use yog_core::{
     },
 };
 
-use crate::repositories::helper::{convert_bigdecimal_to_decimal, interval_of, map_sqlx_error};
-
-struct ClaimTotalsRow {
-    claims: i64,
-    claims_valued: i64,
-    amount_usd: sqlx::types::BigDecimal,
-    owners: i64,
-}
-
-impl TryFrom<ClaimTotalsRow> for ClaimTotals {
-    type Error = yog_core::RepositoryError;
-
-    fn try_from(row: ClaimTotalsRow) -> Result<Self, Self::Error> {
-        Ok(Self {
-            claims: row.claims,
-            claims_valued: row.claims_valued,
-            amount_usd: convert_bigdecimal_to_decimal(row.amount_usd, "amount_usd")?,
-            owners: row.owners,
-        })
-    }
-}
-
-struct ClaimBucketRow {
-    bucket_from: DateTime<Utc>,
-    claims: i64,
-    claims_valued: i64,
-    amount_usd: sqlx::types::BigDecimal,
-    owners: i64,
-}
-
-/// The bounds of a series: buckets of `width` from `from` to `as_of`, none before `covered_since`.
-struct SeriesBounds {
-    from: DateTime<Utc>,
-    as_of: DateTime<Utc>,
-    covered_since: DateTime<Utc>,
-    width: TimeDelta,
-}
+use crate::repositories::helper::{SeriesBounds, interval_of, map_sqlx_error};
 
 pub struct PgClaimTotalsRepository {
     pool: PgPool,
@@ -118,8 +85,12 @@ impl ClaimTotalsLookup for PgClaimTotalsRepository {
         period: &FrozenPeriod,
         protocol: Protocol,
     ) -> RepositoryResult<Vec<ProtocolBucket<ClaimTotals>>> {
-        self.list_series(kind, frozen_bounds(period, TimeDelta::hours(1)), protocol)
-            .await
+        self.list_series(
+            kind,
+            SeriesBounds::frozen(period, TimeDelta::hours(1)),
+            protocol,
+        )
+        .await
     }
 
     async fn list_buckets(
@@ -129,7 +100,7 @@ impl ClaimTotalsLookup for PgClaimTotalsRepository {
         width: TimeDelta,
         protocol: Protocol,
     ) -> RepositoryResult<Vec<ProtocolBucket<ClaimTotals>>> {
-        self.list_series(kind, frozen_bounds(period, width), protocol)
+        self.list_series(kind, SeriesBounds::frozen(period, width), protocol)
             .await
     }
 
@@ -139,22 +110,8 @@ impl ClaimTotalsLookup for PgClaimTotalsRepository {
         period: &TranchePeriod,
         protocol: Protocol,
     ) -> RepositoryResult<Vec<ProtocolBucket<ClaimTotals>>> {
-        let bounds = SeriesBounds {
-            from: period.from,
-            as_of: period.as_of,
-            covered_since: period.covered_since,
-            width: TimeDelta::minutes(5),
-        };
-        self.list_series(kind, bounds, protocol).await
-    }
-}
-
-fn frozen_bounds(period: &FrozenPeriod, width: TimeDelta) -> SeriesBounds {
-    SeriesBounds {
-        from: period.from,
-        as_of: period.as_of,
-        covered_since: period.covered_since,
-        width,
+        self.list_series(kind, SeriesBounds::tranches(period), protocol)
+            .await
     }
 }
 
@@ -221,7 +178,8 @@ impl PgClaimTotalsRepository {
                 sqlx::query_as!(
                     ClaimBucketRow,
                     r#"
-                    SELECT b.bucket AS "bucket_from!", COALESCE(c.claims, 0) AS "claims!",
+                    SELECT $5::TEXT AS "protocol!", b.bucket AS "bucket_from!",
+                           COALESCE(c.claims, 0) AS "claims!",
                            COALESCE(c.claims_valued, 0) AS "claims_valued!",
                            COALESCE(c.amount_usd, 0) AS "amount_usd!",
                            COALESCE(c.owners, 0) AS "owners!"
@@ -254,7 +212,8 @@ impl PgClaimTotalsRepository {
                 sqlx::query_as!(
                     ClaimBucketRow,
                     r#"
-                    SELECT b.bucket AS "bucket_from!", COALESCE(c.claims, 0) AS "claims!",
+                    SELECT $5::TEXT AS "protocol!", b.bucket AS "bucket_from!",
+                           COALESCE(c.claims, 0) AS "claims!",
                            COALESCE(c.claims_valued, 0) AS "claims_valued!",
                            COALESCE(c.amount_usd, 0) AS "amount_usd!",
                            COALESCE(c.owners, 0) AS "owners!"
@@ -285,19 +244,6 @@ impl PgClaimTotalsRepository {
         }
         .map_err(map_sqlx_error)?;
 
-        rows.into_iter()
-            .map(|row| {
-                Ok(ProtocolBucket {
-                    protocol,
-                    from: row.bucket_from,
-                    value: ClaimTotals {
-                        claims: row.claims,
-                        claims_valued: row.claims_valued,
-                        amount_usd: convert_bigdecimal_to_decimal(row.amount_usd, "amount_usd")?,
-                        owners: row.owners,
-                    },
-                })
-            })
-            .collect()
+        rows.into_iter().map(ProtocolBucket::try_from).collect()
     }
 }

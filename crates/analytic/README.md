@@ -6,7 +6,8 @@ two tokens of every pool **once** per closed 5-minute tranche into
 into `analytic_pool_5min`, then each of its liquidity moves into
 `analytic_liquidity_moves`, summed per protocol and hour into
 `analytic_protocol_liquidity_hourly`, and each claim of a position's fees or rewards into
-`analytic_position_fee_claims` and `analytic_reward_claims`; draws the rotation runs from the tranches into
+`analytic_position_fee_claims` and `analytic_reward_claims`, and the first deposit of each
+position opened in a pool that already existed into `analytic_position_first_deposits`; draws the rotation runs from the tranches into
 `analytic_rotation_runs` and `analytic_rotation_run_hours`; sums the tranches per pool and hour into
 `analytic_pool_hourly`, and those facts per protocol into
 `analytic_protocol_hourly`; counts the pools born per protocol and hour into
@@ -102,6 +103,22 @@ unresolved, the reward may be one of them. Without a price or decimals,
 `amount_usd` stays `NULL`, the claim counted unvalued. No backfill:
 `analytic_tranches.claims` marks the tranches written with their claims, and the first of them
 is when the claims started being measured.
+
+## The first deposit of a position
+
+The first `add` of a DAMM v2 position is its first deposit, written with the value its move was
+just given in the same tranche, `NULL` when the move is unvalued — at its own instant, in the
+transaction that opened the position or a later one. First is in the chain's order: instant,
+slot, the transaction's index in the block, the event's in the transaction; two transactions of
+one slot whose order is unknown leave the position out, as there is no knowing which came first.
+A position is also left out when the transaction that opened it created its pool (the
+pool's creation is not a deposit; another pool's creation in that transaction does not count),
+when a split filled it before its first `add` (moved liquidity, not a deposit), and when its
+opening was not seen in the last 30 days, counted from the cycle, not the `add`: the liquidity
+events are kept 30 days, so only an opening that recent guarantees an earlier `add`, had there
+been one, is still there to see, even in a tranche written late. No backfill:
+`analytic_tranches.first_deposits` marks the tranches written with them, and the first of them
+is when they started being measured.
 
 ## The LPs' fee split
 
