@@ -7,6 +7,9 @@ use tracing_subscriber::fmt::MakeWriter;
 /// ⚠️ Once per binary, before the first TLS connection: rustls picks no provider
 /// itself, and the first handshake would panic.
 pub fn init_rustls() {
+    // ⚠️ Deprecated for lacking post-quantum key exchange; aws-lc-rs, which has it,
+    // needs its own build checked in the image first.
+    #[allow(deprecated)]
     rustls::crypto::ring::default_provider()
         .install_default()
         .expect("failed to install rustls crypto provider");
