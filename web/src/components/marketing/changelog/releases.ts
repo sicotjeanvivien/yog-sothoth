@@ -32,6 +32,22 @@ export type Release = {
 /** Newest first — the order the page renders. */
 export const RELEASES: readonly Release[] = [
   {
+    version: "v0.14.1",
+    date: "2026-12-08",
+    summary: "The database moves to TimescaleDB 2.32.2, and the dependencies are updated, serde_json among them for two advisories published on 7 December.",
+    sections: [
+      {
+        kind: "fixes",
+        items: [
+          {
+            text: "TimescaleDB 2.32.2, serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650) and the dependencies' updates.",
+            technical: true,
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "v0.14.0",
     date: "2026-12-04",
     summary: "The DAMM v2 page says what a position opened in an existing pool first receives; an hour of TVL is no longer lost when its locked reading runs out of time; the swap series of the API name their per-bucket totals bucketTotals, so total is one object wherever it appears; an advisory on a Solana SDK dependency is accepted.",
