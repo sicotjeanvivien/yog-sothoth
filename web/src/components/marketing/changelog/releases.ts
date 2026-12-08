@@ -32,6 +32,22 @@ export type Release = {
 /** Newest first — the order the page renders. */
 export const RELEASES: readonly Release[] = [
   {
+    version: "v0.15.0",
+    date: "2026-12-08",
+    summary: "The API says which DAMM v2 pools are born with their liquidity locked, and who creates them.",
+    sections: [
+      {
+        kind: "features",
+        items: [
+          {
+            text: "/api/pool-creations/totals and /series: a DAMM v2 row adds meteoraDammV2.locks, its pools by the lock their creation transaction put on their starting liquidity (none, vesting, permanent, both), with the median share locked and the median vesting time; /api/protocols/{protocol}/pool-creations/by-creator ranks the creators. Written by yog-analytic into analytic_pool_births (migration 060), kept 31 days, filled back over the last 31 days.",
+            technical: true,
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "v0.14.1",
     date: "2026-12-08",
     summary: "The database moves to TimescaleDB 2.32.2, and the dependencies are updated, serde_json among them for two advisories published on 7 December.",

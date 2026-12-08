@@ -39,6 +39,13 @@ const TABLE_PRIVILEGES: &[TablePrivileges] = &[
         ],
     ),
     (
+        "analytic_pool_births",
+        &[
+            ("yog_analytic", &["INSERT", "SELECT"]),
+            ("yog_api", &["SELECT"]),
+        ],
+    ),
+    (
         "analytic_pool_hourly",
         &[
             ("yog_analytic", &["INSERT", "SELECT", "UPDATE"]),

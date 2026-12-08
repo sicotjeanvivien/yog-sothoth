@@ -1,11 +1,11 @@
 use async_trait::async_trait;
 use chrono::TimeDelta;
 use std::sync::Mutex;
-use yog_core::RepositoryResult;
 use yog_core::domain::{
-    FrozenPeriod, PoolCreations, PoolCreationsLookup, Protocol, ProtocolBucket,
-    ProtocolPoolCreations, TranchePeriod,
+    CreatorBirths, CreatorBirthsCursor, FrozenPeriod, PoolCreations, PoolCreationsLookup, Protocol,
+    ProtocolBucket, ProtocolPoolCreations, TranchePeriod, Window,
 };
+use yog_core::{Page, RepositoryResult};
 
 /// A `PoolCreationsLookup` that answers nothing and records each read and each bucket's width.
 #[derive(Default)]
@@ -57,5 +57,27 @@ impl PoolCreationsLookup for MockPoolCreationsRepo {
     ) -> RepositoryResult<Vec<ProtocolBucket<PoolCreations>>> {
         self.reads.lock().unwrap().push("tranches");
         Ok(vec![])
+    }
+    async fn list_by_creator(
+        &self,
+        _: Protocol,
+        _: &FrozenPeriod,
+        _: Window,
+        _: Option<CreatorBirthsCursor>,
+        _: i64,
+    ) -> RepositoryResult<Page<CreatorBirths>> {
+        self.reads.lock().unwrap().push("by_creator");
+        Ok(Page::empty())
+    }
+    async fn list_by_creator_in_tranches(
+        &self,
+        _: Protocol,
+        _: &TranchePeriod,
+        _: Window,
+        _: Option<CreatorBirthsCursor>,
+        _: i64,
+    ) -> RepositoryResult<Page<CreatorBirths>> {
+        self.reads.lock().unwrap().push("by_creator_in_tranches");
+        Ok(Page::empty())
     }
 }

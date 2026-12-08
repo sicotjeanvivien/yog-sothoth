@@ -5,13 +5,13 @@ use super::test_fixtures::{
     signal_cursor, token_activity_cursor, token_cursor,
 };
 use super::{
-    decode_signal_cursor, decode_token_activity_cursor, decode_token_cursor, encode_cursor,
-    encode_cursor_opt,
+    decode_creator_births_cursor, decode_signal_cursor, decode_token_activity_cursor,
+    decode_token_cursor, encode_cursor, encode_cursor_opt,
 };
 use crate::testing::ts;
 use yog_core::{
     Cursor,
-    domain::{TokenPriceCursor, Window},
+    domain::{CreatorBirthsCursor, Protocol, TokenPriceCursor, Window},
 };
 
 #[test]
@@ -109,5 +109,33 @@ fn a_cursor_of_the_other_list_or_with_an_unknown_field_is_refused() {
             Window::Week,
         ),
         malformed,
+    );
+}
+
+/// Mutation: the protocol, the window, the end or the key not written to, or not read from, the
+/// wire — a page followed under another protocol or window, or resumed over another end.
+#[test]
+fn a_creators_cursor_round_trips_and_is_refused_in_another_list() {
+    let original = CreatorBirthsCursor {
+        protocol: Protocol::MeteoraDammV2,
+        window: Window::Week,
+        as_of: ts(1_700_000_400),
+        pools: 7,
+        creator: Pubkey::new_unique(),
+    };
+    let encoded = encode_cursor(&Cursor::CreatorBirths(Box::new(original))).unwrap();
+    let another_list = "invalid cursor: taken in another list";
+
+    assert_eq!(
+        decode_creator_births_cursor(&encoded, Protocol::MeteoraDammV2, Window::Week).unwrap(),
+        original
+    );
+    assert_refused_because(
+        decode_creator_births_cursor(&encoded, Protocol::MeteoraDlmm, Window::Week),
+        another_list,
+    );
+    assert_refused_because(
+        decode_creator_births_cursor(&encoded, Protocol::MeteoraDammV2, Window::Day),
+        another_list,
     );
 }

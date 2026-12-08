@@ -8,6 +8,7 @@ use yog_core::Cursor;
 use crate::http::error::ApiError;
 
 mod announcement;
+mod creator_births;
 mod event;
 mod liquidity_move;
 mod live;
@@ -22,6 +23,7 @@ mod token_tvl;
 mod vesting_unlock;
 
 pub(crate) use announcement::decode_announcement_cursor;
+pub(crate) use creator_births::decode_creator_births_cursor;
 pub(crate) use event::{EventCollection, decode_event_cursor};
 pub(crate) use liquidity_move::decode_liquidity_move_cursor;
 pub(crate) use live::LiveCursor;
@@ -71,6 +73,7 @@ pub(crate) fn encode_cursor(cursor: &Cursor) -> Result<String, ApiError> {
         Cursor::RotationRun(c) => rotation_run::encode_rotation_run_cursor(c),
         Cursor::TokenTvl(c) => token_tvl::encode_token_tvl_cursor(c),
         Cursor::VestingUnlock(c) => vesting_unlock::encode_vesting_unlock_cursor(c),
+        Cursor::CreatorBirths(c) => creator_births::encode_creator_births_cursor(c),
         Cursor::Announcement(c) => announcement::encode_announcement_cursor(c),
         Cursor::Protocol(protocol) => protocol::encode_protocol_cursor(*protocol),
     }

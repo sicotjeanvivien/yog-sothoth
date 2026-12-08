@@ -85,6 +85,7 @@ impl AnalyticRepository for PgAnalyticRepository {
             Some(through) => {
                 let frozen = freeze(&mut tx, cycle.from, through, cycle.at).await?;
                 write_protocol_periods(&mut tx, cycle.from, through).await?;
+                meteora_damm_v2::insert_pool_births(&mut tx, cycle.from, through).await?;
                 frozen
             }
             None => 0,

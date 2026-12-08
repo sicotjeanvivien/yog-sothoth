@@ -1,19 +1,35 @@
-//! The pools created over a frozen period, for every protocol or one protocol.
+//! The pools created over a frozen period, for every protocol or one protocol, and a protocol's
+//! creators ranked.
 
 use std::sync::Arc;
 
+use chrono::TimeDelta;
 use yog_core::{
-    RepositoryResult,
+    Page, RepositoryError, RepositoryResult,
     domain::{
-        PoolCreations, PoolCreationsLookup, Protocol, ProtocolActivityLookup, ProtocolBucket,
-        ProtocolPoolCreations, Window,
+        CreatorBirths, CreatorBirthsCursor, PoolCreations, PoolCreationsLookup, Protocol,
+        ProtocolActivityLookup, ProtocolBucket, ProtocolPoolCreations, Window,
     },
 };
 
 use super::period::{
-    BucketPeriod, Measured, ReadPeriod, SeriesInterval, build_frozen_period, build_last_hour,
-    build_read_period,
+    BucketPeriod, CURSOR_END_MARGIN, Measured, PeriodBounds, ReadPeriod, SeriesInterval,
+    build_frozen_period, build_last_hour, build_read_period,
 };
+
+/// Why a page of creators is not read.
+#[derive(Debug)]
+pub(crate) enum CreatorBirthsError {
+    Repository(RepositoryError),
+    /// The cursor's end is past the period's, more than the margin behind it, or off its step.
+    CursorRefused,
+}
+
+impl From<RepositoryError> for CreatorBirthsError {
+    fn from(err: RepositoryError) -> Self {
+        Self::Repository(err)
+    }
+}
 
 pub(crate) struct PoolCreationsService {
     hours: Arc<dyn ProtocolActivityLookup>,
@@ -94,6 +110,46 @@ impl PoolCreationsService {
                     .await?
             }
             (None, _) => Vec::new(),
+        };
+        Ok(Measured { period, items })
+    }
+
+    /// `protocol`'s creators over `window`; a later page keeps the end its cursor carries.
+    pub(crate) async fn list_creator_births(
+        &self,
+        window: Window,
+        protocol: Protocol,
+        cursor: Option<CreatorBirthsCursor>,
+        limit: i64,
+    ) -> Result<Measured<Page<CreatorBirths>, ReadPeriod>, CreatorBirthsError> {
+        let period = match (
+            build_read_period(self.hours.as_ref(), window, None).await?,
+            &cursor,
+        ) {
+            (Some(period), Some(c)) => {
+                let behind = period.as_of() - c.as_of;
+                if behind < TimeDelta::zero()
+                    || behind > CURSOR_END_MARGIN
+                    || behind.num_seconds() % period.step().num_seconds() != 0
+                {
+                    return Err(CreatorBirthsError::CursorRefused);
+                }
+                Some(period.ending_at(c.as_of))
+            }
+            (period, _) => period,
+        };
+        let items = match &period {
+            Some(ReadPeriod::Frozen(p)) if p.is_covered() => {
+                self.pool_creations
+                    .list_by_creator(protocol, p, window, cursor, limit)
+                    .await?
+            }
+            Some(ReadPeriod::Tranche(p)) if p.is_covered() => {
+                self.pool_creations
+                    .list_by_creator_in_tranches(protocol, p, window, cursor, limit)
+                    .await?
+            }
+            _ => Page::empty(),
         };
         Ok(Measured { period, items })
     }

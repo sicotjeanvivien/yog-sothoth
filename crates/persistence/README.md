@@ -740,6 +740,13 @@ with, kept 31 days; `analytic_tranches.first_deposits` marks the tranches writte
 rows — a median does not add up by hour. `tests/analytic_first_deposits.rs` holds one case per
 rule, the totals and the coverage.
 
+**The pools' births (060).** When the cycle freezes its hours, `meteora_damm_v2_pool_births`
+writes each DAMM v2 pool born in them into `analytic_pool_births`, once, kept 31 days: its
+creator and the locks its creation transaction put on it — the kind, the share locked, the
+vesting's time to its last release. The same function reads the last hour from the raw events.
+`pool_creations.rs` reads the kinds and their medians on the rows, and the creators by page;
+`tests/analytic_pool_births.rs` and `tests/pool_creations.rs` hold the rules.
+
 **The positions' life cycle (044).** Each cycle rewrites its hours of
 `analytic_protocol_position_changes_hourly` whole, zero included: one count per position event
 — opened, vesting and permanent locks, splits, closed. The raw position events are kept without

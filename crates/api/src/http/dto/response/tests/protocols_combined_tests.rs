@@ -5,9 +5,10 @@ use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use serde_json::{Value, json, to_value};
 use yog_core::domain::{
-    FrozenHours, FrozenPeriod, LiquidityTurnover, MeteoraDammV2LpFeeSplit, Protocol,
-    ProtocolBucket, ProtocolLiquidityTurnover, ProtocolPoolCreations, ProtocolSwapActivity,
-    ProtocolTvlChange, SwapActivity, SwapActivityPart, TvlReading, Window,
+    FrozenHours, FrozenPeriod, LiquidityTurnover, MeteoraDammV2BirthLock, MeteoraDammV2LpFeeSplit,
+    MeteoraDammV2PoolBirthLocks, PoolCreationsPart, Protocol, ProtocolBucket,
+    ProtocolLiquidityTurnover, ProtocolPoolCreations, ProtocolSwapActivity, ProtocolTvlChange,
+    SwapActivity, SwapActivityPart, TvlReading, Window,
 };
 
 use super::{
@@ -108,7 +109,7 @@ fn the_damm_v2_split_is_in_its_row_never_in_total() {
 }
 
 /// Mutation: a `total` dropped from its envelope, or read off one row: under one protocol the two
-/// would look alike — or kept beside `bucketTotals` on a series.
+/// would look alike — or kept beside `bucketTotals` on a series; or the births' locks put in it.
 #[test]
 fn each_envelope_sums_its_protocols_in_total() {
     let swaps = BOTH.map(|protocol| ProtocolSwapActivity {
@@ -165,7 +166,23 @@ fn each_envelope_sums_its_protocols_in_total() {
     assert_eq!(body["total"]["endTvlUsd"], json!("200"));
     assert_eq!(body["total"]["changeUsd"], json!("18"));
 
-    let creations = BOTH.map(|protocol| ProtocolPoolCreations { protocol, pools: 5 });
+    let none = MeteoraDammV2BirthLock {
+        pools: 5,
+        median_locked_share: None,
+        median_vesting_seconds: None,
+    };
+    let unlocked = MeteoraDammV2BirthLock { pools: 0, ..none };
+    let locks = PoolCreationsPart::MeteoraDammV2(MeteoraDammV2PoolBirthLocks {
+        none,
+        vesting: unlocked,
+        permanent: unlocked,
+        both: unlocked,
+    });
+    let creations = BOTH.map(|protocol| ProtocolPoolCreations {
+        protocol,
+        pools: 5,
+        protocol_part: (protocol == Protocol::MeteoraDammV2).then_some(locks),
+    });
     let body = to_value(
         PoolCreationTotalsResponse::<ProtocolPoolCreationsResponse>::new(
             Window::Day,
@@ -174,6 +191,12 @@ fn each_envelope_sums_its_protocols_in_total() {
     )
     .unwrap();
     assert_eq!(body["total"]["pools"], json!(10));
+    assert_eq!(
+        body["items"][0]["meteoraDammV2"]["locks"]["none"]["pools"],
+        json!(5)
+    );
+    assert_eq!(body["items"][1].get("meteoraDammV2"), None);
+    assert_eq!(body["total"].get("meteoraDammV2"), None);
 
     let turnover = LiquidityTurnover {
         turnover: Some(Decimal::TWO),

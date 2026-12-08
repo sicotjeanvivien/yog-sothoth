@@ -84,10 +84,11 @@ async fn the_raw_swaps_take_the_four_settings(pool: PgPool) {
 /// The tranches valued by yog-analytic (028), kept as long as the raw swaps.
 const TRANCHES: [&str; 2] = ["analytic_pool_prices_5min", "analytic_pool_5min"];
 
-/// The valued liquidity moves (035), claims (042) and first deposits (059), kept a day past the
-/// 30-day window.
-const VALUED_ROWS: [&str; 4] = [
+/// The valued liquidity moves (035), claims (042), first deposits (059) and the pools' births
+/// (060), kept a day past the 30-day window.
+const ONE_ROW_PER_FACT: [&str; 5] = [
     "analytic_liquidity_moves",
+    "analytic_pool_births",
     "analytic_position_fee_claims",
     "analytic_position_first_deposits",
     "analytic_reward_claims",
@@ -161,7 +162,7 @@ async fn no_other_hypertable_moves(pool: PgPool) {
     assert_house("drop_after", &retention, |table| {
         if TRANCHES.contains(&table) {
             7 * DAY
-        } else if VALUED_ROWS.contains(&table) {
+        } else if ONE_ROW_PER_FACT.contains(&table) {
             31 * DAY
         } else {
             30 * DAY

@@ -10,6 +10,7 @@ mod amount_usd;
 mod analytic_claims;
 mod analytic_first_deposits;
 mod analytic_liquidity;
+mod analytic_pool_births;
 mod analytic_prices;
 mod analytic_rebuild;
 mod analytic_rotation_runs;
