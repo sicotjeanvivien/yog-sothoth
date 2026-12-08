@@ -42,7 +42,7 @@ pub(crate) use network_service::NetworkService;
 pub(crate) use period::{Availability, Measured, PeriodBounds, SeriesInterval};
 pub(crate) use pool_change_event_service::PoolChangeEventService;
 pub(crate) use pool_creation_event_service::PoolCreationEventService;
-pub(crate) use pool_creations_service::PoolCreationsService;
+pub(crate) use pool_creations_service::{CreatorBirthsError, PoolCreationsService};
 pub(crate) use pool_service::{PoolDetail, PoolProperties, PoolService};
 pub(crate) use position_change_counts_service::PositionChangeCountsService;
 pub(crate) use position_change_event_service::PositionChangeEventService;

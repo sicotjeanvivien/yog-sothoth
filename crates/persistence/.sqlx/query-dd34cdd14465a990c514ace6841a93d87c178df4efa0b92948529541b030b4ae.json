@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT b.creator AS \"creator!\", COUNT(*) AS \"pools!\",\n                   COUNT(*) FILTER (WHERE b.lock_kind = 'none') AS \"none!\",\n                   COUNT(*) FILTER (WHERE b.lock_kind = 'vesting') AS \"vesting!\",\n                   COUNT(*) FILTER (WHERE b.lock_kind = 'permanent') AS \"permanent!\",\n                   COUNT(*) FILTER (WHERE b.lock_kind = 'both') AS \"both!\"\n              FROM (\n                  SELECT w.creator, w.lock_kind\n                    FROM analytic_pool_births w\n                   WHERE NOT $3 AND w.protocol = $4 AND w.timestamp >= $1 AND w.timestamp < $2\n                  UNION ALL\n                  -- ⚠️ The function reads the hours from `$1` through `$2`'s: `$2` bounds it.\n                  SELECT e.creator, e.lock_kind\n                    FROM meteora_damm_v2_pool_births($1, $2) e\n                   WHERE $3 AND $4 = $8 AND e.timestamp < $2\n              ) b\n             GROUP BY b.creator\n            HAVING $5::BIGINT IS NULL\n                OR COUNT(*) < $5 OR (COUNT(*) = $5 AND b.creator > $6)\n             ORDER BY COUNT(*) DESC, b.creator\n             LIMIT $7\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "creator!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "pools!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "none!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "vesting!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "permanent!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "both!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz",
+        "Bool",
+        "Text",
+        "Int8",
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "dd34cdd14465a990c514ace6841a93d87c178df4efa0b92948529541b030b4ae"
+}

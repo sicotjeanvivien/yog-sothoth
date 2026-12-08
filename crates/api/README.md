@@ -210,7 +210,8 @@ Every route below takes a key, but the probes, the four open routes
 | `GET` | `/api/protocols/{protocol}/swaps/totals`, `/series` | The same, the protocol's own |
 | `GET` | `/api/pools/{pool}/swaps/totals`, `/series` | The same for one pool, without the protocol nor the distinct pools; 404 for a pool unknown |
 | `GET` | `/api/swaps/by-token` | Tokens by volume over `?window=`, every protocol summed, identity embedded, forward-only cursor refused (400) under another window; a swap counts for both its tokens |
-| `GET` | `/api/pool-creations/totals`, `/series`, and under `/api/protocols/{protocol}/` | Per protocol, the pools created over the window, then per bucket |
+| `GET` | `/api/pool-creations/totals`, `/series`, and under `/api/protocols/{protocol}/` | Per protocol, the pools created over the window, then per bucket. A DAMM v2 row adds `meteoraDammV2.locks`, its pools by the lock their creation transaction put on their starting liquidity — `none`, `vesting`, `permanent`, `both` — which sum to `pools`, each locked kind with the median share locked of the liquidity the transaction put in (removals aside), a vesting's with the median time from the creation to its last release (`null` without one: a slot-counted schedule has no instant); `total` does not carry it (rule 6) |
+| `GET` | `/api/protocols/{protocol}/pool-creations/by-creator` | A page of the protocol's creators over the window, the most pools first, ties by address: their pools and those of each lock kind; forward-only cursor that keeps its first page's end, refused (400) under another protocol or window, or once that end is over an hour behind; empty while the facts do not cover the window; `meteora_damm_v2` only, the one protocol whose births are written (400 otherwise) |
 | `GET` | `/api/protocols/{protocol}/liquidity-moves/totals`, `/series` | The protocol's liquidity created, added and removed, valued, with its moves valued, and on `totals` the distinct owners of its moves; its `coveredSince` is the liquidity's |
 | `GET` | `/api/protocols/{protocol}/position-changes/totals`, `/series` | The positions the protocol opened, locked (vesting or permanent), split and closed over the window, then per bucket, one count per event; over the last hour, counted on the events themselves |
 | `GET` | `/api/protocols/{protocol}/position-first-deposits/totals`, `/series` | The first deposits of the positions the protocol opened in a pool that already existed, over the window, then per bucket: deposits, the valued ones, the mean and the median of their value (`null` when none is valued); its `coveredSince` is the first whole hour whose first deposits were written, the first tranche over the last hour |
@@ -228,7 +229,7 @@ Every route below takes a key, but the probes, the four open routes
 | `GET` | `/api/pool-discoveries/totals`, and under `/api/protocols/{protocol}/` | Per protocol, the pools first seen in the window without their birth observed, and what they hold at the last reading |
 | `GET` | `/api/protocols/{protocol}/signals`, `/api/pools/{pool}/signals` | The signals of one protocol or one pool, paginated as `/api/signals`, `?severity=` |
 
-**What yog-analytic computes** — the measures (`…/totals`, `…/series`, `/api/swaps/by-token`),
+**What yog-analytic computes** — the measures (`…/totals`, `…/series`, `/api/swaps/by-token`, `pool-creations/by-creator`),
 the TVL readings (`/api/tvl`, `/api/protocols/{protocol}/tvl`) and the `liquidity-moves` and
 `rotation-runs` lists, at the root, under a protocol or under a pool; not the catalogue, the
 pools, the tokens, the on-chain event lists nor the signals, read live — is read from
@@ -312,8 +313,9 @@ at the end of this section.
      at `5m` only, and `6h` cuts `window=7d` only. A bucket ends on `asOf`'s grid; one that starts
      before `coveredSince` is absent. `swaps/series` over every protocol or under one adds `bucketTotals`, one row per
      bucket: a USD field sums the protocols that know it, `null` if none does;
-   - `by-token`, `by-pool`, `by-owner`: one row per token, pool or owner address, summed over
-     the path's scope (every protocol at the root), a ranking paginated as a collection.
+   - `by-token`, `by-pool`, `by-owner`, `by-creator`: one row per token, pool, owner or creator
+     address, summed over the path's scope (every protocol at the root), a ranking paginated as a
+     collection.
 
    Every measure has both cuts, over `window=1h|24h|7d|30d`, but three the data does not serve
    so: `liquidity-turnover`, without a `series`; the TVL, read once an hour, whose `series` is `interval=1h` and starts at a day, its `totals`
@@ -425,7 +427,8 @@ cold and warm. A route above 2 s in production is a bug.
 - `/api/protocols/{protocol}/tvl/by-token` and `/vesting-unlocks`: their tables keep the last reading
   written, which precedes the hour's freeze by a few minutes; `tvl` serves the last frozen hour's. Each
   response says its own instant (`at`, `asOf`), and the two can differ until the freeze (rule 4).
-- `/api/pool-creations/totals`, `/series`, the same under `/api/protocols/{protocol}/`, and
+- `/api/pool-creations/totals`, `/series`, the same under `/api/protocols/{protocol}/`, with their
+  locks, `/api/protocols/{protocol}/pool-creations/by-creator`, and
   `/api/protocols/{protocol}/position-changes/totals`, `/series`: over `window=1h`, counted
   on the on-chain event tables, not read from `yog-analytic`'s (rule 8).
 - Collections not paginated: none but `windows`, unpaginated by rule 1.
