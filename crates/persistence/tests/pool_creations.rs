@@ -165,9 +165,9 @@ fn lock(pools: i64, share: Option<&str>, seconds: Option<&str>) -> MeteoraDammV2
     }
 }
 
-/// Mutation: a kind counted under another, its median taken over every kind's, or its births keyed
-/// to another bucket — the kinds no longer summing to the pools; or the block put on DLMM's row;
-/// or a median served with the trailing zeros of its NUMERIC.
+/// Mutation: a kind counted under another, its median taken over every kind's or as the lower
+/// middle, or its births keyed to another bucket — the kinds no longer summing to the pools; or
+/// the block put on DLMM's row; or a median served with the trailing zeros of its NUMERIC.
 #[sqlx::test(migrations = "./migrations")]
 async fn the_locks_of_a_protocols_births_sum_to_its_pools(pool: PgPool) {
     births_hourly(&pool, DAMM, 1, 4).await;
@@ -205,7 +205,7 @@ async fn the_locks_of_a_protocols_births_sum_to_its_pools(pool: PgPool) {
         MeteoraDammV2PoolBirthLocks {
             none: lock(1, None, None),
             vesting: lock(3, Some("0.3"), Some("200")),
-            permanent: lock(2, Some("0.3"), None),
+            permanent: lock(2, Some("0.45"), None),
             both: lock(1, Some("0.4"), Some("50")),
         }
     );

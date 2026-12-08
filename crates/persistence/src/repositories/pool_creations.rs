@@ -350,18 +350,19 @@ impl PgPoolCreationsRepository {
             SELECT time_bucket($3::INTERVAL, b.timestamp, $2::TIMESTAMPTZ) AS "bucket_from!",
                    COUNT(*) FILTER (WHERE b.lock_kind = 'none') AS "none_pools!",
                    COUNT(*) FILTER (WHERE b.lock_kind = 'vesting') AS "vesting_pools!",
-                   percentile_disc(0.5) WITHIN GROUP (ORDER BY b.locked_share)
-                       FILTER (WHERE b.lock_kind = 'vesting') AS vesting_share,
-                   percentile_disc(0.5) WITHIN GROUP (ORDER BY b.vesting_seconds)
-                       FILTER (WHERE b.lock_kind = 'vesting') AS vesting_seconds,
+                   -- ⚠️ `percentile_cont` answers in double precision: back to NUMERIC for the wire.
+                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.locked_share)
+                       FILTER (WHERE b.lock_kind = 'vesting'))::NUMERIC AS vesting_share,
+                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.vesting_seconds)
+                       FILTER (WHERE b.lock_kind = 'vesting'))::NUMERIC AS vesting_seconds,
                    COUNT(*) FILTER (WHERE b.lock_kind = 'permanent') AS "permanent_pools!",
-                   percentile_disc(0.5) WITHIN GROUP (ORDER BY b.locked_share)
-                       FILTER (WHERE b.lock_kind = 'permanent') AS permanent_share,
+                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.locked_share)
+                       FILTER (WHERE b.lock_kind = 'permanent'))::NUMERIC AS permanent_share,
                    COUNT(*) FILTER (WHERE b.lock_kind = 'both') AS "both_pools!",
-                   percentile_disc(0.5) WITHIN GROUP (ORDER BY b.locked_share)
-                       FILTER (WHERE b.lock_kind = 'both') AS both_share,
-                   percentile_disc(0.5) WITHIN GROUP (ORDER BY b.vesting_seconds)
-                       FILTER (WHERE b.lock_kind = 'both') AS both_seconds
+                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.locked_share)
+                       FILTER (WHERE b.lock_kind = 'both'))::NUMERIC AS both_share,
+                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.vesting_seconds)
+                       FILTER (WHERE b.lock_kind = 'both'))::NUMERIC AS both_seconds
               FROM (
                   SELECT w.timestamp, w.lock_kind, w.locked_share, w.vesting_seconds
                     FROM analytic_pool_births w

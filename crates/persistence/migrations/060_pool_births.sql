@@ -45,12 +45,12 @@ SELECT DISTINCT ON (i.pool_address) i.pool_address, i.timestamp, i.creator,
        CASE WHEN v.liquidity IS NOT NULL OR p.liquidity IS NOT NULL
             THEN (COALESCE(v.liquidity, 0) + COALESCE(p.liquidity, 0))
                  / NULLIF(i.liquidity + COALESCE(a.liquidity, 0), 0) END,
-       -- ⚠️ In NUMERIC: the chain's u64 frequency times its u32 count can overflow a BIGINT.
        CASE WHEN i.activation_type = 1 THEN v.last_release - extract(epoch FROM i.timestamp) END
   FROM meteora_damm_v2_initialize_pool_events i
   -- ⚠️ `l.timestamp = i.timestamp`: one transaction, one block time; it also reaches the index.
   LEFT JOIN LATERAL (
       SELECT SUM(l.cliff_unlock_liquidity + l.liquidity_per_period * l.number_of_period) AS liquidity,
+             -- ⚠️ In NUMERIC: the chain's u64 frequency times its u16 count can overflow a BIGINT.
              MAX(l.cliff_point::NUMERIC + l.period_frequency::NUMERIC * l.number_of_period)
                  AS last_release
         FROM meteora_damm_v2_lock_position_events l
