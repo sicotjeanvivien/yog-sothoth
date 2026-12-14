@@ -1265,13 +1265,16 @@ done by hand, in this order:
    that `PUBLIC` took nothing back ([above](#what-public-holds-taken-back--and-re-taken-after-an-extension-update)).
 6. **Resume the jobs** (`scheduled => true`), and wait until none is running:
    the overdue ones start at once, and a compression must not cross the dump
-   of the next step.
-7. **Restart yog-archive** last: its startup dump, the first of the new version,
-   starts once nothing is left to change.
-8. **Update `template1` too**, with the same command against it, then read
-   `extversion` in every database of the cluster. `CREATE DATABASE` copies
+   of step 8.
+7. **Update every other database that holds the extension**, `postgres` and
+   `template1` included, in production as locally: the same command against
+   each, each in its own fresh session, then read `extversion` in every
+   database of the cluster. The image creates the extension in both at
+   `initdb`, and nothing updates them afterwards. `CREATE DATABASE` copies
    `template1`: left behind, it starts every new database on the old version,
    `sqlx::test`'s throwaway databases included.
+8. **Restart yog-archive** last: its startup dump, the first of the new version,
+   starts once nothing is left to change.
 
 There is no way back afterwards: the previous image lacks the new library, so
 the previous version of the stack can no longer load the extension.
