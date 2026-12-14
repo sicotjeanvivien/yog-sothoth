@@ -48,6 +48,22 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    version: "v0.14.2",
+    date: "2026-12-14",
+    summary: "The database moves to TimescaleDB 2.32.3, and the dependencies are updated, serde among them, whose previous release was withdrawn from the registry.",
+    sections: [
+      {
+        kind: "fixes",
+        items: [
+          {
+            text: "TimescaleDB 2.32.3, serde 1.0.230 (1.0.229 yanked) and the dependencies' updates.",
+            technical: true,
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "v0.14.1",
     date: "2026-12-08",
     summary: "The database moves to TimescaleDB 2.32.2, and the dependencies are updated, serde_json among them for two advisories published on 7 December.",
