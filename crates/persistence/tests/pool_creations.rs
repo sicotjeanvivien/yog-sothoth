@@ -292,9 +292,9 @@ fn creator_cursor(cursor: Option<Cursor>) -> Option<CreatorBirthsCursor> {
     })
 }
 
-/// Mutation: the keyset breaking a tie of pools the wrong way, or comparing `<=` — a creator
-/// skipped or read twice between two pages; or another protocol's births, or ones out of the
-/// window, counted.
+/// Mutation: the keyset breaking a tie the wrong way, or comparing `<=` — a creator skipped or
+/// read twice; another protocol's births, or ones out of the window, counted; the cursor
+/// carrying another end; a later page read as the first.
 #[sqlx::test(migrations = "./migrations")]
 async fn the_creators_are_read_in_pages_without_a_gap_or_a_repeat(pool: PgPool) {
     let [a, b, c, e] = [101, 102, 103, 104].map(|s| pk(s).to_string());
@@ -316,6 +316,7 @@ async fn the_creators_are_read_in_pages_without_a_gap_or_a_repeat(pool: PgPool) 
     let day = period(24);
 
     let mut read: Vec<CreatorBirths> = Vec::new();
+    let mut firsts = Vec::new();
     let mut cursor = None;
     loop {
         let page = PoolCreationsLookup::list_by_creator(
@@ -328,14 +329,19 @@ async fn the_creators_are_read_in_pages_without_a_gap_or_a_repeat(pool: PgPool) 
         )
         .await
         .unwrap();
+        firsts.push(page.is_first);
         read.extend(page.items);
         cursor = creator_cursor(page.next_cursor);
+        if let Some(c) = &cursor {
+            assert_eq!(c.as_of, day.as_of);
+        }
         if page.is_last {
             assert!(cursor.is_none());
             break;
         }
     }
 
+    assert_eq!(firsts, [true, false]);
     let (first_tie, second_tie) = if b < c { (&b, &c) } else { (&c, &b) };
     let order: Vec<String> = read.iter().map(|c| c.creator.to_string()).collect();
     assert_eq!(order, [a.as_str(), first_tie, second_tie, e.as_str()]);

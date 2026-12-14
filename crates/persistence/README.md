@@ -744,8 +744,8 @@ rule, the totals and the coverage.
 writes each DAMM v2 pool born in them into `analytic_pool_births`, once, kept 31 days: its
 creator and the locks its creation transaction put on it — the kind, the share locked, the
 vesting's time to its last release. The same function reads the last hour from the raw events.
-`pool_creations.rs` reads the kinds and their medians on the rows, and the creators by page;
-`tests/analytic_pool_births.rs` and `tests/pool_creations.rs` hold the rules.
+`pool_creations/locks.rs` reads the kinds and their medians on the rows, `pool_creations/creators.rs`
+the creators by page; `tests/analytic_pool_births.rs` and `tests/pool_creations.rs` hold the rules.
 
 **The positions' life cycle (044).** Each cycle rewrites its hours of
 `analytic_protocol_position_changes_hourly` whole, zero included: one count per position event

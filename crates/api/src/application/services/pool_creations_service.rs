@@ -3,7 +3,6 @@
 
 use std::sync::Arc;
 
-use chrono::TimeDelta;
 use yog_core::{
     Page, RepositoryError, RepositoryResult,
     domain::{
@@ -13,8 +12,8 @@ use yog_core::{
 };
 
 use super::period::{
-    BucketPeriod, CURSOR_END_MARGIN, Measured, PeriodBounds, ReadPeriod, SeriesInterval,
-    build_frozen_period, build_last_hour, build_read_period,
+    BucketPeriod, Measured, ReadPeriod, SeriesInterval, build_frozen_period, build_last_hour,
+    build_read_period,
 };
 
 /// Why a page of creators is not read.
@@ -126,16 +125,11 @@ impl PoolCreationsService {
             build_read_period(self.hours.as_ref(), window, None).await?,
             &cursor,
         ) {
-            (Some(period), Some(c)) => {
-                let behind = period.as_of() - c.as_of;
-                if behind < TimeDelta::zero()
-                    || behind > CURSOR_END_MARGIN
-                    || behind.num_seconds() % period.step().num_seconds() != 0
-                {
-                    return Err(CreatorBirthsError::CursorRefused);
-                }
-                Some(period.ending_at(c.as_of))
-            }
+            (Some(period), Some(c)) => Some(
+                period
+                    .ending_at_cursor(c.as_of)
+                    .ok_or(CreatorBirthsError::CursorRefused)?,
+            ),
             (period, _) => period,
         };
         let items = match &period {

@@ -4,8 +4,6 @@
 
 use std::sync::Arc;
 
-use chrono::TimeDelta;
-
 use yog_core::{
     Page, RepositoryError, RepositoryResult,
     domain::{
@@ -16,8 +14,8 @@ use yog_core::{
 };
 
 use super::period::{
-    BucketPeriod, CURSOR_END_MARGIN, DrawnPeriod, Measured, PeriodBounds, ReadPeriod,
-    SeriesInterval, build_read_period,
+    BucketPeriod, DrawnPeriod, Measured, PeriodBounds, ReadPeriod, SeriesInterval,
+    build_read_period,
 };
 
 /// Why a page of moves is not read.
@@ -140,18 +138,12 @@ impl LiquidityMoveService {
             self.build_liquidity_read_period(window, protocol).await?,
             &cursor,
         ) {
-            (Some(period), Some(c)) => {
-                let end = period.as_of();
-                let behind = end - c.as_of;
-                if c.window != window
-                    || behind < TimeDelta::zero()
-                    || behind > CURSOR_END_MARGIN
-                    || behind.num_seconds() % period.step().num_seconds() != 0
-                {
-                    return Err(MovesError::CursorRefused);
-                }
-                Some(period.ending_at(c.as_of))
-            }
+            (Some(period), Some(c)) if c.window == window => Some(
+                period
+                    .ending_at_cursor(c.as_of)
+                    .ok_or(MovesError::CursorRefused)?,
+            ),
+            (Some(_), Some(_)) => return Err(MovesError::CursorRefused),
             (period, _) => period,
         };
         let items = match &period {
