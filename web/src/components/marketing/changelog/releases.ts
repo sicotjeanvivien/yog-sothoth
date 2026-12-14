@@ -33,7 +33,7 @@ export type Release = {
 export const RELEASES: readonly Release[] = [
   {
     version: "v0.15.0",
-    date: "2026-12-08",
+    date: "2026-12-14",
     summary: "The API says which DAMM v2 pools are born with their liquidity locked, and who creates them.",
     sections: [
       {
