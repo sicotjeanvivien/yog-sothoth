@@ -21,16 +21,16 @@ pub(crate) use live::{
 };
 pub(crate) use pool_pairs::{OnPool, Paired, PairsByPool, PoolPairs};
 pub(crate) use services::{
-    AnnouncementService, Availability, ClaimTotalsService, DiscoveredTvlService,
-    IngestionAggregate, IngestionService, LiquidityChangeEventService, LiquidityMoveService,
-    LiquidityTurnoverService, Measured, MovesError, NetworkService, PeriodBounds,
-    PoolChangeEventService, PoolCreationEventService, PoolCreationsService, PoolDetail,
-    PoolProperties, PoolService, PositionChangeCountsService, PositionChangeEventService,
-    PositionFeeClaimEventService, PositionFirstDepositsService, PreviousVolume,
-    ProtocolCatalogService, ProtocolEntry, ProtocolFeeClaimEventService, ProtocolTvlService,
-    RewardChangeEventService, RewardClaimEventService, RotationRunService, RotationRunsError,
-    SeriesInterval, SignalListParams, SignalService, SwapActivityService, SwapEventService,
-    SwapTotals, TokenActivityRead, TokenAggregate, TokenService, TokenTvlRead, TokenTvlService,
-    VestingUnlockRead, VestingUnlockService, WindowsService,
+    AnnouncementService, Availability, ClaimTotalsService, CreatorBirthsError,
+    DiscoveredTvlService, IngestionAggregate, IngestionService, LiquidityChangeEventService,
+    LiquidityMoveService, LiquidityTurnoverService, Measured, MovesError, NetworkService,
+    PeriodBounds, PoolChangeEventService, PoolCreationEventService, PoolCreationsService,
+    PoolDetail, PoolProperties, PoolService, PositionChangeCountsService,
+    PositionChangeEventService, PositionFeeClaimEventService, PositionFirstDepositsService,
+    PreviousVolume, ProtocolCatalogService, ProtocolEntry, ProtocolFeeClaimEventService,
+    ProtocolTvlService, RewardChangeEventService, RewardClaimEventService, RotationRunService,
+    RotationRunsError, SeriesInterval, SignalListParams, SignalService, SwapActivityService,
+    SwapEventService, SwapTotals, TokenActivityRead, TokenAggregate, TokenService, TokenTvlRead,
+    TokenTvlService, VestingUnlockRead, VestingUnlockService, WindowsService,
 };
 pub(crate) use work_slots::WorkSlots;

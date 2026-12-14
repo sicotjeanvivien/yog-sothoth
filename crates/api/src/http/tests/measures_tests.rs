@@ -228,3 +228,14 @@ async fn an_unknown_order_window_or_protocol_is_refused() {
         );
     }
 }
+
+/// Mutation: the creators read for a protocol whose births are not written — an empty page that
+/// says no pool was created.
+#[tokio::test]
+async fn the_creators_are_refused_for_a_protocol_whose_births_are_not_written() {
+    let (status, _, body) = get("/api/protocols/meteora_dlmm/pool-creations/by-creator").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert!(body.contains("measured for meteora_damm_v2 only"), "{body}");
+    let (status, _, body) = get("/api/protocols/meteora_damm_v2/pool-creations/by-creator").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}

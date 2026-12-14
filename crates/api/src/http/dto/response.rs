@@ -53,8 +53,8 @@ pub(crate) use network::NetworkResponse;
 pub(crate) use page::PageResponse;
 pub(crate) use pool_changes::PoolChangeEventResponse;
 pub(crate) use pool_creations::{
-    PoolCreationEventResponse, PoolCreationTotalsResponse, ProtocolPoolCreationsBucketResponse,
-    ProtocolPoolCreationsResponse,
+    CreatorBirthsResponse, PoolCreationEventResponse, PoolCreationTotalsResponse,
+    ProtocolPoolCreationsBucketResponse, ProtocolPoolCreationsResponse,
 };
 pub(crate) use pool_discoveries::ProtocolDiscoveredTvlResponse;
 pub(crate) use pools::{PoolDetailResponse, PoolResponse};

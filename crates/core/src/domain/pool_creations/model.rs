@@ -1,11 +1,13 @@
 //! The pools a protocol created, counted when the indexer saw their birth.
 
-use crate::domain::Protocol;
+use crate::domain::{PoolCreationsPart, Protocol};
 
 /// The pools created over a period or a bucket.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PoolCreations {
     pub pools: i64,
+    /// `Some` in a DAMM v2 row only, never in the protocols summed.
+    pub protocol_part: Option<PoolCreationsPart>,
 }
 
 /// One protocol's pools created over a period.
@@ -13,6 +15,8 @@ pub struct PoolCreations {
 pub struct ProtocolPoolCreations {
     pub protocol: Protocol,
     pub pools: i64,
+    /// `Some` in a DAMM v2 row only, never in the protocols summed.
+    pub protocol_part: Option<PoolCreationsPart>,
 }
 
 impl ProtocolPoolCreations {

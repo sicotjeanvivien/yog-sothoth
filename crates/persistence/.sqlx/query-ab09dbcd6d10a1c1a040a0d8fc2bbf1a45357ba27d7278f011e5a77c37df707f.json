@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO analytic_pool_births\n            (pool_address, protocol, timestamp, creator, lock_kind, locked_share, vesting_seconds)\n        SELECT b.pool_address, $3, b.timestamp, b.creator, b.lock_kind, b.locked_share,\n               b.vesting_seconds\n          FROM meteora_damm_v2_pool_births($1, $2) AS b\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ab09dbcd6d10a1c1a040a0d8fc2bbf1a45357ba27d7278f011e5a77c37df707f"
+}

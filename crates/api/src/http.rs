@@ -256,6 +256,9 @@ fn api_routes(
             handlers::pool_creations::series::get_protocol_pool_creations_series
         ))
         .routes(routes!(
+            handlers::pool_creations::by_creator::list_protocol_pool_creations_by_creator
+        ))
+        .routes(routes!(
             handlers::liquidity_moves::totals::get_protocol_liquidity_move_totals
         ))
         .routes(routes!(

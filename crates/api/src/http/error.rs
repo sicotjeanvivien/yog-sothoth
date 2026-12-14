@@ -4,7 +4,7 @@ use axum::{
 };
 use tracing::{error, warn};
 
-use crate::application::{CredentialKind, MovesError, RotationRunsError};
+use crate::application::{CreatorBirthsError, CredentialKind, MovesError, RotationRunsError};
 use crate::http::dto::response::{PROBLEM_CONTENT_TYPE, ProblemDetailsResponse};
 
 /// API-level errors, served as RFC 9457 Problem Details. `Unavailable` is capacity or time
@@ -130,6 +130,19 @@ impl From<MovesError> for ApiError {
             MovesError::CursorRefused => ApiError::BadRequest(
                 "`cursor` belongs to another list, was read more than an hour of freezes or \
                  tranches ago, or is forged: start again without it"
+                    .to_string(),
+            ),
+        }
+    }
+}
+
+impl From<CreatorBirthsError> for ApiError {
+    fn from(err: CreatorBirthsError) -> Self {
+        match err {
+            CreatorBirthsError::Repository(err) => err.into(),
+            CreatorBirthsError::CursorRefused => ApiError::BadRequest(
+                "`cursor` was read more than an hour of freezes or tranches ago, or is forged: \
+                 start again without it"
                     .to_string(),
             ),
         }

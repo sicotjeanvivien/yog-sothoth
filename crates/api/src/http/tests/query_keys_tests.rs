@@ -110,7 +110,7 @@ async fn answer(uri: &str) -> Option<(StatusCode, String, String)> {
 #[tokio::test]
 async fn every_route_refuses_a_key_it_does_not_take() {
     let routes = routes();
-    assert_eq!(routes.len(), 83, "one path per `GET` /api route");
+    assert_eq!(routes.len(), 84, "one path per `GET` /api route");
 
     let mut served = Vec::new();
     for (uri, _) in &routes {

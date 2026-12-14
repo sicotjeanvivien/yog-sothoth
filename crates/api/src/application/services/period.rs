@@ -206,6 +206,16 @@ impl ReadPeriod {
         }
     }
 
+    /// `ending_at` over a cursor's end; `None` when that end is ahead of the period's, more than
+    /// the margin behind it, or off its step.
+    pub(crate) fn ending_at_cursor(self, as_of: DateTime<Utc>) -> Option<Self> {
+        let behind = self.as_of() - as_of;
+        (behind >= TimeDelta::zero()
+            && behind <= CURSOR_END_MARGIN
+            && behind.num_seconds() % self.step().num_seconds() == 0)
+            .then(|| self.ending_at(as_of))
+    }
+
     /// Covered from `since` on, a frozen period from its first whole hour; before a measure starts,
     /// covered from `as_of`, so nothing reads as covered.
     pub(crate) fn measured_from(self, since: Option<DateTime<Utc>>) -> Self {

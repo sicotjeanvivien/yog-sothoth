@@ -1,0 +1,90 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT time_bucket($3::INTERVAL, b.timestamp, $2::TIMESTAMPTZ) AS \"bucket_from!\",\n                   COUNT(*) FILTER (WHERE b.lock_kind = 'none') AS \"none_pools!\",\n                   COUNT(*) FILTER (WHERE b.lock_kind = 'vesting') AS \"vesting_pools!\",\n                   -- ⚠️ `percentile_cont` answers in double precision: back to NUMERIC for the wire.\n                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.locked_share)\n                       FILTER (WHERE b.lock_kind = 'vesting'))::NUMERIC AS vesting_share,\n                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.vesting_seconds)\n                       FILTER (WHERE b.lock_kind = 'vesting'))::NUMERIC AS vesting_seconds,\n                   COUNT(*) FILTER (WHERE b.lock_kind = 'permanent') AS \"permanent_pools!\",\n                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.locked_share)\n                       FILTER (WHERE b.lock_kind = 'permanent'))::NUMERIC AS permanent_share,\n                   COUNT(*) FILTER (WHERE b.lock_kind = 'both') AS \"both_pools!\",\n                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.locked_share)\n                       FILTER (WHERE b.lock_kind = 'both'))::NUMERIC AS both_share,\n                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.vesting_seconds)\n                       FILTER (WHERE b.lock_kind = 'both'))::NUMERIC AS both_seconds\n              FROM (\n                  SELECT w.timestamp, w.lock_kind, w.locked_share, w.vesting_seconds\n                    FROM analytic_pool_births w\n                   WHERE NOT $4 AND w.protocol = $5 AND w.timestamp >= $1 AND w.timestamp < $2\n                  UNION ALL\n                  -- ⚠️ The function reads the hours from `$1` through `$2`'s: `$2` bounds it.\n                  SELECT e.timestamp, e.lock_kind, e.locked_share, e.vesting_seconds\n                    FROM meteora_damm_v2_pool_births($1, $2) e\n                   WHERE $4 AND e.timestamp < $2\n              ) b\n             GROUP BY 1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bucket_from!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "none_pools!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "vesting_pools!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "vesting_share",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "vesting_seconds",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "permanent_pools!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "permanent_share",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "both_pools!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "both_share",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "both_seconds",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Timestamptz",
+        "Interval",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "657e03a590799e24d84a411df0f04442bef5fe7937c8b56270b63ec33123fe25"
+}

@@ -79,25 +79,25 @@ pub use liquidity_moves::{
 pub use liquidity_turnover::{LiquidityTurnover, ProtocolLiquidityTurnover};
 pub use materialization_backlog::{MaterializationBacklog, MaterializationBacklogRepository};
 pub use meteora::{
-    FeeSchedulerDrop, MeteoraDammV2BaseFee, MeteoraDammV2ClaimPositionFeeEvent,
-    MeteoraDammV2ClaimPositionFeeEventRepository, MeteoraDammV2ClaimProtocolFeeEvent,
-    MeteoraDammV2ClaimProtocolFeeEventRepository, MeteoraDammV2ClaimRewardEvent,
-    MeteoraDammV2ClaimRewardEventRepository, MeteoraDammV2ClosePositionEvent,
-    MeteoraDammV2ClosePositionEventRepository, MeteoraDammV2CreatePositionEvent,
-    MeteoraDammV2CreatePositionEventRepository, MeteoraDammV2DynamicFee,
-    MeteoraDammV2DynamicFeeUpdate, MeteoraDammV2Event, MeteoraDammV2FeeDecay,
-    MeteoraDammV2FundRewardEvent, MeteoraDammV2FundRewardEventRepository,
+    FeeSchedulerDrop, MeteoraDammV2BaseFee, MeteoraDammV2BirthLock,
+    MeteoraDammV2ClaimPositionFeeEvent, MeteoraDammV2ClaimPositionFeeEventRepository,
+    MeteoraDammV2ClaimProtocolFeeEvent, MeteoraDammV2ClaimProtocolFeeEventRepository,
+    MeteoraDammV2ClaimRewardEvent, MeteoraDammV2ClaimRewardEventRepository,
+    MeteoraDammV2ClosePositionEvent, MeteoraDammV2ClosePositionEventRepository,
+    MeteoraDammV2CreatePositionEvent, MeteoraDammV2CreatePositionEventRepository,
+    MeteoraDammV2DynamicFee, MeteoraDammV2DynamicFeeUpdate, MeteoraDammV2Event,
+    MeteoraDammV2FeeDecay, MeteoraDammV2FundRewardEvent, MeteoraDammV2FundRewardEventRepository,
     MeteoraDammV2InitializePoolEvent, MeteoraDammV2InitializePoolEventRepository,
     MeteoraDammV2InitializeRewardEvent, MeteoraDammV2InitializeRewardEventRepository,
     MeteoraDammV2LiquidityEvent, MeteoraDammV2LiquidityEventKind,
     MeteoraDammV2LiquidityEventRepository, MeteoraDammV2LockPositionEvent,
     MeteoraDammV2LockPositionEventRepository, MeteoraDammV2LpFeeSplit,
     MeteoraDammV2PermanentLockPositionEvent, MeteoraDammV2PermanentLockPositionEventRepository,
-    MeteoraDammV2PoolAccountProperties, MeteoraDammV2PoolChange, MeteoraDammV2PoolFees,
-    MeteoraDammV2PoolFeesUpdate, MeteoraDammV2PoolProperties, MeteoraDammV2PoolPropertiesLookup,
-    MeteoraDammV2PositionChange, MeteoraDammV2RewardChange, MeteoraDammV2SetPoolStatusEvent,
-    MeteoraDammV2SetPoolStatusEventRepository, MeteoraDammV2SplitAmounts,
-    MeteoraDammV2SplitNumerators, MeteoraDammV2SplitPositionEvent,
+    MeteoraDammV2PoolAccountProperties, MeteoraDammV2PoolBirthLocks, MeteoraDammV2PoolChange,
+    MeteoraDammV2PoolFees, MeteoraDammV2PoolFeesUpdate, MeteoraDammV2PoolProperties,
+    MeteoraDammV2PoolPropertiesLookup, MeteoraDammV2PositionChange, MeteoraDammV2RewardChange,
+    MeteoraDammV2SetPoolStatusEvent, MeteoraDammV2SetPoolStatusEventRepository,
+    MeteoraDammV2SplitAmounts, MeteoraDammV2SplitNumerators, MeteoraDammV2SplitPositionEvent,
     MeteoraDammV2SplitPositionEventRepository, MeteoraDammV2SplitPositionState,
     MeteoraDammV2SwapEvent, MeteoraDammV2SwapEventRepository, MeteoraDammV2TradeDirection,
     MeteoraDammV2UpdatePoolFeesEvent, MeteoraDammV2UpdatePoolFeesEventRepository,
@@ -120,7 +120,10 @@ pub use pool_account::{
 };
 pub use pool_change_event::{PoolChangeEvent, PoolChangeEventLookup, PoolChangeTable};
 pub use pool_creation_event::{PoolCreationEvent, PoolCreationEventLookup, PoolCreationTable};
-pub use pool_creations::{PoolCreations, PoolCreationsLookup, ProtocolPoolCreations};
+pub use pool_creations::{
+    CreatorBirths, CreatorBirthsCursor, PoolCreations, PoolCreationsLookup, PoolCreationsPart,
+    ProtocolPoolCreations,
+};
 pub use pool_current_state::{
     LastEventKind, PoolCurrentState, PoolCurrentStateRepository, PoolCurrentStateUpsert,
     PoolCurrentStateUpsertOutcome,

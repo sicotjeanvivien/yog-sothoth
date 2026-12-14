@@ -4,13 +4,13 @@ pub(crate) mod schema;
 pub(crate) mod response;
 
 pub(crate) use response::{
-    AnnouncementEntryResponse, IngestionResponse, LiquidityChangeEventResponse,
-    LiquidityMoveResponse, LiquidityTurnoverTotalsResponse, NetworkResponse, PageResponse,
-    PoolChangeEventResponse, PoolCreationEventResponse, PoolCreationTotalsResponse,
-    PoolDetailResponse, PoolResponse, PoolSwapActivityResponse, PoolSwapBucketResponse,
-    PositionChangeEventResponse, PositionFeeClaimEventResponse, ProtocolCatalogPageResponse,
-    ProtocolCatalogResponse, ProtocolClaimBucketResponse, ProtocolClaimTotalsResponse,
-    ProtocolDiscoveredTvlResponse, ProtocolFeeClaimEventResponse,
+    AnnouncementEntryResponse, CreatorBirthsResponse, IngestionResponse,
+    LiquidityChangeEventResponse, LiquidityMoveResponse, LiquidityTurnoverTotalsResponse,
+    NetworkResponse, PageResponse, PoolChangeEventResponse, PoolCreationEventResponse,
+    PoolCreationTotalsResponse, PoolDetailResponse, PoolResponse, PoolSwapActivityResponse,
+    PoolSwapBucketResponse, PositionChangeEventResponse, PositionFeeClaimEventResponse,
+    ProtocolCatalogPageResponse, ProtocolCatalogResponse, ProtocolClaimBucketResponse,
+    ProtocolClaimTotalsResponse, ProtocolDiscoveredTvlResponse, ProtocolFeeClaimEventResponse,
     ProtocolLiquidityFlowsBucketResponse, ProtocolLiquidityFlowsResponse,
     ProtocolPoolCreationsBucketResponse, ProtocolPoolCreationsResponse,
     ProtocolPositionChangeBucketResponse, ProtocolPositionChangeTotalsResponse,

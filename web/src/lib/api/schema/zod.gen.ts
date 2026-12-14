@@ -48,6 +48,23 @@ export const zCoverageUnitResponse = z.enum(['poolHours', 'poolTranches']);
 
 export type CoverageUnitResponse = z.infer<typeof zCoverageUnitResponse>;
 
+export const zCreatorBirthLocksResponse = z.object({
+    both: zCount,
+    none: zCount,
+    permanent: zCount,
+    vesting: zCount
+});
+
+export type CreatorBirthLocksResponse = z.infer<typeof zCreatorBirthLocksResponse>;
+
+export const zCreatorBirthsResponse = z.object({
+    creator: z.string(),
+    locks: zCreatorBirthLocksResponse,
+    pools: zCount
+});
+
+export type CreatorBirthsResponse = z.infer<typeof zCreatorBirthsResponse>;
+
 export const zEmbeddedTokenResponse = z.object({
     decimals: z.int().gte(0).lte(255).nullable(),
     logoUri: z.url().nullable(),
@@ -148,6 +165,12 @@ export const zMeteoraDammV2SplitNumeratorsResponse = z.object({
 
 export type MeteoraDammV2SplitNumeratorsResponse = z.infer<typeof zMeteoraDammV2SplitNumeratorsResponse>;
 
+export const zNoLockResponse = z.object({
+    pools: zCount
+});
+
+export type NoLockResponse = z.infer<typeof zNoLockResponse>;
+
 export const zPageResponseAnnouncementEntryResponse = z.object({
     isFirst: z.boolean(),
     isLast: z.boolean(),
@@ -224,21 +247,6 @@ export const zProtocolCatalogPageResponse = z.object({
 });
 
 export type ProtocolCatalogPageResponse = z.infer<typeof zProtocolCatalogPageResponse>;
-
-export const zProtocolPoolCreationsBucketResponse = z.object({
-    from: z.iso.datetime({ offset: true }),
-    pools: zCount,
-    protocol: zProtocolResponse
-});
-
-export type ProtocolPoolCreationsBucketResponse = z.infer<typeof zProtocolPoolCreationsBucketResponse>;
-
-export const zProtocolPoolCreationsResponse = z.object({
-    pools: zCount,
-    protocol: zProtocolResponse
-});
-
-export type ProtocolPoolCreationsResponse = z.infer<typeof zProtocolPoolCreationsResponse>;
 
 export const zProtocolPositionChangeTotalsResponse = z.object({
     closed: zCount,
@@ -1038,6 +1046,13 @@ export const zPageResponseTokenPriceResponse = z.object({
 
 export type PageResponseTokenPriceResponse = z.infer<typeof zPageResponseTokenPriceResponse>;
 
+export const zPermanentLockResponse = z.object({
+    medianLockedShare: zUnsignedDecimal.nullable(),
+    pools: zCount
+});
+
+export type PermanentLockResponse = z.infer<typeof zPermanentLockResponse>;
+
 export const zPoolDetailMeteoraDammV2PropertiesResponse = z.object({
     baseFeeKind: z.string().nullable(),
     currentFeeBps: zUnsignedDecimal.nullable(),
@@ -1436,6 +1451,46 @@ export const zTvlTotalResponse = z.object({
 
 export type TvlTotalResponse = z.infer<typeof zTvlTotalResponse>;
 
+export const zVestingLockResponse = z.object({
+    medianLockedShare: zUnsignedDecimal.nullable(),
+    medianVestingSeconds: zSignedDecimal.nullable(),
+    pools: zCount
+});
+
+export type VestingLockResponse = z.infer<typeof zVestingLockResponse>;
+
+export const zPoolBirthLocksResponse = z.object({
+    both: zVestingLockResponse,
+    none: zNoLockResponse,
+    permanent: zPermanentLockResponse,
+    vesting: zVestingLockResponse
+});
+
+export type PoolBirthLocksResponse = z.infer<typeof zPoolBirthLocksResponse>;
+
+export const zPoolCreationsMeteoraDammV2Response = z.object({
+    locks: zPoolBirthLocksResponse
+});
+
+export type PoolCreationsMeteoraDammV2Response = z.infer<typeof zPoolCreationsMeteoraDammV2Response>;
+
+export const zProtocolPoolCreationsBucketResponse = z.object({
+    from: z.iso.datetime({ offset: true }),
+    meteoraDammV2: zPoolCreationsMeteoraDammV2Response.optional(),
+    pools: zCount,
+    protocol: zProtocolResponse
+});
+
+export type ProtocolPoolCreationsBucketResponse = z.infer<typeof zProtocolPoolCreationsBucketResponse>;
+
+export const zProtocolPoolCreationsResponse = z.object({
+    meteoraDammV2: zPoolCreationsMeteoraDammV2Response.optional(),
+    pools: zCount,
+    protocol: zProtocolResponse
+});
+
+export type ProtocolPoolCreationsResponse = z.infer<typeof zProtocolPoolCreationsResponse>;
+
 export const zVestingUnlockResponse = z.object({
     amountUsd: zUnsignedDecimal.nullable(),
     liquidity: zU128String,
@@ -1480,6 +1535,7 @@ export type LiquidityTurnoverTotalsResponse = z.infer<typeof zLiquidityTurnoverT
 
 export const zPoolCreationTotalsResponseProtocolPoolCreationsResponse = zWindowPeriodResponse.and(z.object({
     items: z.array(z.object({
+        meteoraDammV2: zPoolCreationsMeteoraDammV2Response.optional(),
         pools: zCount,
         protocol: zProtocolResponse
     })),
@@ -1557,6 +1613,7 @@ export const zSeriesResponseProtocolPoolCreationsBucketResponse = zWindowPeriodR
     interval: zIntervalResponse,
     items: z.array(z.object({
         from: z.iso.datetime({ offset: true }),
+        meteoraDammV2: zPoolCreationsMeteoraDammV2Response.optional(),
         pools: zCount,
         protocol: zProtocolResponse
     })),
@@ -1683,6 +1740,21 @@ export const zWindowRowResponse = zWindowPeriodResponse.and(z.object({
 }));
 
 export type WindowRowResponse = z.infer<typeof zWindowRowResponse>;
+
+export const zWindowedPageResponseCreatorBirthsResponse = zWindowPeriodResponse.and(z.object({
+    isFirst: z.boolean(),
+    isLast: z.boolean(),
+    items: z.array(z.object({
+        creator: z.string(),
+        locks: zCreatorBirthLocksResponse,
+        pools: zCount
+    })),
+    nextCursor: z.string().nullable(),
+    prevCursor: z.string().nullable(),
+    window: zWindowResponse
+}));
+
+export type WindowedPageResponseCreatorBirthsResponse = z.infer<typeof zWindowedPageResponseCreatorBirthsResponse>;
 
 export const zWindowedPageResponseLiquidityMoveResponse = zWindowPeriodResponse.and(z.object({
     isFirst: z.boolean(),
@@ -2319,6 +2391,23 @@ export const zListProtocolPoolCreationsQuery = z.object({
 });
 
 export const zListProtocolPoolCreationsResponse = zPageResponsePoolCreationEventResponse;
+
+export const zListProtocolPoolCreationsByCreatorPath = z.object({
+    protocol: z.string()
+});
+
+export const zListProtocolPoolCreationsByCreatorQuery = z.object({
+    window: z.enum([
+        '1h',
+        '24h',
+        '7d',
+        '30d'
+    ]).optional(),
+    cursor: z.string().min(1).nullish(),
+    limit: z.int().gte(1).lte(200).optional()
+});
+
+export const zListProtocolPoolCreationsByCreatorResponse = zWindowedPageResponseCreatorBirthsResponse;
 
 export const zGetProtocolPoolCreationsSeriesPath = z.object({
     protocol: z.string()

@@ -15,7 +15,8 @@ position opened in a pool that already existed into `analytic_position_first_dep
 `analytic_protocol_position_changes_hourly`; measures the TVL of every protocol into
 `analytic_protocol_tvl`, and the part of it the pools discovered in each window
 hold into `analytic_protocol_tvl_discovered`; and freezes each hour ten minutes after its close,
-writing then the distinct pools and the tokens of every window ending at it. After the TVL,
+writing then the distinct pools and the tokens of every window ending at it, and each DAMM v2
+pool born in it into `analytic_pool_births`. After the TVL,
 it writes the DAMM v2 liquidity locked, the TVL by token and the vesting releases to come.
 A tranche is valued once, a frozen hour never written again.
 
@@ -119,6 +120,17 @@ events are kept 30 days, so only an opening that recent guarantees an earlier `a
 been one, is still there to see, even in a tranche written late. No backfill:
 `analytic_tranches.first_deposits` marks the tranches written with them, and the first of them
 is when they started being measured.
+
+## The locks of a pool at its birth
+
+When an hour is frozen, each DAMM v2 pool born in it is written once into `analytic_pool_births`:
+its creator and the locks its creation transaction put on its starting liquidity — `none`,
+`vesting`, `permanent`, or `both` — with the liquidity locked over the liquidity the transaction
+put in, removals aside, which bounds it by 1, every lock of the transaction summed, and a
+vesting's time from the creation to its last release, `NULL` for a pool activated by slot. One
+SQL function, `meteora_damm_v2_pool_births` (060), ranks them for the freeze, for the backfill
+of its migration and for the API's last hour, which the table does not hold yet. Kept 31 days,
+a day past the longest window.
 
 ## The LPs' fee split
 

@@ -35,6 +35,7 @@ pub enum Cursor {
     RotationRun(Box<crate::domain::RotationRunCursor>),
     TokenTvl(Box<crate::domain::TokenTvlCursor>),
     VestingUnlock(Box<crate::domain::VestingUnlockCursor>),
+    CreatorBirths(Box<crate::domain::CreatorBirthsCursor>),
     /// The last protocol of a page of the catalogue, in [`Protocol::all`](crate::domain::Protocol::all)'s order.
     Protocol(crate::domain::Protocol),
 }

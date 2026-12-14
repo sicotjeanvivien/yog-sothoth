@@ -5,6 +5,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use yog_core::domain::{PoolCreations, ProtocolBucket};
 
+use super::meteora_damm_v2_response::{PoolCreationsMeteoraDammV2Response, meteora_damm_v2_of};
 use crate::http::dto::response::protocols::ProtocolResponse;
 use crate::http::dto::schema::Count;
 
@@ -15,6 +16,9 @@ pub(crate) struct ProtocolPoolCreationsBucketResponse {
     from: DateTime<Utc>,
     #[schema(value_type = Count)]
     pools: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    meteora_damm_v2: Option<PoolCreationsMeteoraDammV2Response>,
 }
 
 impl From<ProtocolBucket<PoolCreations>> for ProtocolPoolCreationsBucketResponse {
@@ -23,6 +27,7 @@ impl From<ProtocolBucket<PoolCreations>> for ProtocolPoolCreationsBucketResponse
             protocol: b.protocol.into(),
             from: b.from,
             pools: b.value.pools,
+            meteora_damm_v2: meteora_damm_v2_of(b.value.protocol_part),
         }
     }
 }

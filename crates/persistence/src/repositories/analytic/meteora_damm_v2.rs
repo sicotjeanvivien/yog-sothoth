@@ -192,6 +192,31 @@ pub(super) async fn upsert_births(
     Ok(())
 }
 
+/// The pools born in the hours `from..=through`, frozen by this cycle, with their locks at birth.
+/// ⚠️ A plain insert: an hour frozen twice is a bug, and fails the cycle.
+pub(super) async fn insert_pool_births(
+    tx: &mut Transaction<'static, Postgres>,
+    from: DateTime<Utc>,
+    through: DateTime<Utc>,
+) -> RepositoryResult<()> {
+    sqlx::query!(
+        r#"
+        INSERT INTO analytic_pool_births
+            (pool_address, protocol, timestamp, creator, lock_kind, locked_share, vesting_seconds)
+        SELECT b.pool_address, $3, b.timestamp, b.creator, b.lock_kind, b.locked_share,
+               b.vesting_seconds
+          FROM meteora_damm_v2_pool_births($1, $2) AS b
+        "#,
+        from,
+        through,
+        Protocol::MeteoraDammV2.as_str(),
+    )
+    .execute(&mut **tx)
+    .await
+    .map_err(map_sqlx_error)?;
+    Ok(())
+}
+
 /// The positions opened, locked, split and closed in the hours `from..=through`, each hour
 /// rewritten whole, zero included; an hour missing since the last one written is written too.
 pub(super) async fn upsert_position_changes(

@@ -46,7 +46,8 @@ core/src/
 │   │                       sits; EventTable and event_tables! — the tables a collection is
 │   │                       written in; LiveRecord, LiveEventFeed — a collection read live,
 │   │                       table by table, by id; InsertOutcome — what an idempotent insert did)
-│   ├── pool_creations/    (PoolCreations, by protocol — PoolCreationsLookup)
+│   ├── pool_creations/    (PoolCreations, by protocol, and its PoolCreationsPart; CreatorBirths
+│   │                       and its cursor — PoolCreationsLookup)
 │   ├── liquidity_moves/   (LiquidityMove and its LiquidityMoveLock, LiquidityFlows and
 │   │                       LiquidityTotals, its order,
 │   │                       list (scope and kind) and cursor —

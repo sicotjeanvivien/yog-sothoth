@@ -1,6 +1,8 @@
 //! PostgreSQL implementation of [`PoolCreationsLookup`]: the births yog-analytic counted, by
-//! protocol and hour.
+//! protocol and hour, and the DAMM v2 pools it wrote with their locks at birth.
 
+mod creators;
+mod locks;
 mod rows;
 
 use async_trait::async_trait;
@@ -8,10 +10,10 @@ use chrono::TimeDelta;
 use rows::PoolCreationsRow;
 use sqlx::PgPool;
 use yog_core::{
-    RepositoryResult,
+    Page, RepositoryResult,
     domain::{
-        FrozenPeriod, PoolCreations, PoolCreationsLookup, Protocol, ProtocolBucket,
-        ProtocolPoolCreations, TranchePeriod,
+        CreatorBirths, CreatorBirthsCursor, FrozenPeriod, PoolCreations, PoolCreationsLookup,
+        Protocol, ProtocolBucket, ProtocolPoolCreations, TranchePeriod, Window,
     },
 };
 
@@ -53,9 +55,12 @@ impl PoolCreationsLookup for PgPoolCreationsRepository {
         .await
         .map_err(map_sqlx_error)?;
 
-        rows.into_iter()
+        let totals = rows
+            .into_iter()
             .map(ProtocolPoolCreations::try_from)
-            .collect()
+            .collect::<RepositoryResult<Vec<_>>>()?;
+        self.with_total_locks(totals, period.from, period.as_of, false)
+            .await
     }
 
     async fn list_hourly(
@@ -81,7 +86,18 @@ impl PoolCreationsLookup for PgPoolCreationsRepository {
         .await
         .map_err(map_sqlx_error)?;
 
-        rows.into_iter().map(ProtocolBucket::try_from).collect()
+        let buckets = rows
+            .into_iter()
+            .map(ProtocolBucket::try_from)
+            .collect::<RepositoryResult<Vec<_>>>()?;
+        self.with_bucket_locks(
+            buckets,
+            period.from,
+            period.as_of,
+            TimeDelta::hours(1),
+            false,
+        )
+        .await
     }
 
     async fn list_buckets(
@@ -117,7 +133,12 @@ impl PoolCreationsLookup for PgPoolCreationsRepository {
         .await
         .map_err(map_sqlx_error)?;
 
-        rows.into_iter().map(ProtocolBucket::try_from).collect()
+        let buckets = rows
+            .into_iter()
+            .map(ProtocolBucket::try_from)
+            .collect::<RepositoryResult<Vec<_>>>()?;
+        self.with_bucket_locks(buckets, period.from, period.as_of, width, false)
+            .await
     }
 
     async fn list_totals_in_tranches(
@@ -145,9 +166,12 @@ impl PoolCreationsLookup for PgPoolCreationsRepository {
         .await
         .map_err(map_sqlx_error)?;
 
-        rows.into_iter()
+        let totals = rows
+            .into_iter()
             .map(ProtocolPoolCreations::try_from)
-            .collect()
+            .collect::<RepositoryResult<Vec<_>>>()?;
+        self.with_total_locks(totals, period.from, period.as_of, true)
+            .await
     }
 
     async fn list_tranches(
@@ -181,6 +205,61 @@ impl PoolCreationsLookup for PgPoolCreationsRepository {
         .await
         .map_err(map_sqlx_error)?;
 
-        rows.into_iter().map(ProtocolBucket::try_from).collect()
+        let buckets = rows
+            .into_iter()
+            .map(ProtocolBucket::try_from)
+            .collect::<RepositoryResult<Vec<_>>>()?;
+        self.with_bucket_locks(
+            buckets,
+            period.from,
+            period.as_of,
+            TimeDelta::minutes(5),
+            true,
+        )
+        .await
+    }
+
+    async fn list_by_creator(
+        &self,
+        protocol: Protocol,
+        period: &FrozenPeriod,
+        window: Window,
+        cursor: Option<CreatorBirthsCursor>,
+        limit: i64,
+    ) -> RepositoryResult<Page<CreatorBirths>> {
+        let had_cursor = cursor.is_some();
+        let creators = self
+            .creators(protocol, period.from, period.as_of, cursor, limit, false)
+            .await?;
+        Ok(creators::page_of(
+            creators,
+            protocol,
+            window,
+            period.as_of,
+            had_cursor,
+            limit,
+        ))
+    }
+
+    async fn list_by_creator_in_tranches(
+        &self,
+        protocol: Protocol,
+        period: &TranchePeriod,
+        window: Window,
+        cursor: Option<CreatorBirthsCursor>,
+        limit: i64,
+    ) -> RepositoryResult<Page<CreatorBirths>> {
+        let had_cursor = cursor.is_some();
+        let creators = self
+            .creators(protocol, period.from, period.as_of, cursor, limit, true)
+            .await?;
+        Ok(creators::page_of(
+            creators,
+            protocol,
+            window,
+            period.as_of,
+            had_cursor,
+            limit,
+        ))
     }
 }

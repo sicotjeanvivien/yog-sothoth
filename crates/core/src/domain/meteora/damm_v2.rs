@@ -11,6 +11,7 @@ mod lock_position_event;
 mod locked_liquidity;
 mod lp_fee_split;
 mod permanent_lock_position_event;
+mod pool_birth_locks;
 mod pool_change;
 mod pool_fees;
 mod pool_properties;
@@ -27,6 +28,7 @@ mod withdraw_ineligible_reward_event;
 
 pub use locked_liquidity::ProtocolTvlMeteoraDammV2;
 pub use lp_fee_split::MeteoraDammV2LpFeeSplit;
+pub use pool_birth_locks::{MeteoraDammV2BirthLock, MeteoraDammV2PoolBirthLocks};
 pub use pool_change::MeteoraDammV2PoolChange;
 pub use position_change::MeteoraDammV2PositionChange;
 pub use reward_change::MeteoraDammV2RewardChange;
