@@ -345,7 +345,7 @@
       "pools": {
         "births": {
           "title": "The pools being born",
-          "info": "The pools created over the chosen period, bar by bar: a birth is the initialize_pool instruction, which creates the pool and deposits its first liquidity.",
+          "info": "The pools created over the chosen period, bar by bar: a birth is the initialize_pool instruction, which creates the pool and deposits its first liquidity. On DAMM v2, each bar is split by the lock the birth's transaction puts on a position: none, vesting, permanent, or both.",
           "perFiveMinutes": "Births per 5 min",
           "perHour": "Births per hour",
           "perSixHours": "Births per 6-hour slice",
@@ -356,8 +356,28 @@
           "chartLabelSixHours": "Pool births per 6-hour slice over 7 days",
           "chartLabelDaily": "Pool births per day over 30 days",
           "periodTotal": "Total over {period}",
+          "noValue": "No birth measured",
+          "locks": {
+            "none": "none",
+            "vesting": "vesting",
+            "permanent": "permanent",
+            "both": "both"
+          },
+          "medians": {
+            "tableLabel": "Median share of starting liquidity and median vesting duration over the period",
+            "lock": "Lock",
+            "share": "Median share of starting liquidity",
+            "duration": "Median vesting duration"
+          }
+        },
+        "creators": {
+          "title": "Most active creators · {period}",
+          "info": "The addresses that created the most pools over the period; on a tie, by address. The bar splits their pools by the lock put at birth: none, vesting, permanent, or both.",
+          "tableLabel": "Most active creators over the chosen period",
+          "creator": "Creator",
           "pools": "Pools born",
-          "noValue": "No birth measured"
+          "locks": "Locks",
+          "empty": "No birth over the period."
         },
         "deposits": {
           "title": "Largest first deposits · {period}",

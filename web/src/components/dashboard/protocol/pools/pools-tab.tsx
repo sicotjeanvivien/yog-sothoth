@@ -1,7 +1,7 @@
 /**
- * The tab 04 of a protocol's page: the pools born over the period, bar by bar, and those whose
- * first deposit is worth the most. The server words every reading; the chart only tracks the bar
- * under the pointer.
+ * The tab 04 of a protocol's page: the pools born over the period, bar by bar and by the lock put
+ * at their birth, with the period's medians and the largest first deposits; the positions' life
+ * cycle; and the most active creators. The server words every reading.
  */
 
 import { Suspense } from "react";
@@ -17,43 +17,52 @@ import {
   ROW_CLASS,
 } from "@/components/dashboard/overview/overview-layout";
 import { BlockHeading, closedReason, PeriodNotice } from "@/components/dashboard/overview/overview-parts";
-import { BlockFailed, BlockSkeleton } from "@/components/dashboard/overview/overview-states";
-import { ApiClientError } from "@/lib/api/errors";
+import { BlockFailed, BlockSkeleton, SkeletonRows } from "@/components/dashboard/overview/overview-states";
+import { InfoPopover } from "@/components/shared/info-popover";
+import { ApiClientError, type ApiClientErrorKind } from "@/lib/api/errors";
 import type { ProtocolResponse } from "@/lib/api/schema/zod.gen";
 import {
   fetchLargestLiquidityMoves,
   fetchLiquidityMoveTotals,
   fetchPoolCreationsSeries,
+  fetchPoolCreationTotals,
   fetchPositionChangeTotals,
   fetchPositionFirstDepositTotals,
 } from "@/lib/api/server/protocols";
 import { formatCount } from "@/lib/format/format-count";
 import { formatRelative, formatUtcMoment, type FormatLocale } from "@/lib/format/date";
+import { formatDuration } from "@/lib/format/format-duration";
+import { formatPercent } from "@/lib/format/format-percent";
 import { formatUsdCompact } from "@/lib/format/format-usd";
 import { pairLabel, shortenPubkey } from "@/lib/format/pubkey";
 import { axisOf, daysAgoOf, hourOf, readsClock, roundTicks } from "@/lib/overview/chart";
 import type { Period } from "@/lib/overview/period";
 import {
+  BIRTH_LOCKS,
+  birthLockSharesOf,
   birthSlotsOf,
-  birthTotalOf,
+  birthLockSlotsOf,
+  birthLockTotalOf,
+  birthMediansOf,
   firstDepositOf,
   lifeCountOf,
   lockKey,
+  type BirthLock,
+  type BirthLockCounts,
+  type BirthMedians,
 } from "@/lib/protocol/pools";
 
 import { SplitBars, type SplitDetail } from "../split-bars";
+import { Creators, CREATORS_SHOWN, CREATORS_SPAN } from "./creators";
 
 /** The chart's height, and its tallest bar a little under it for the top mark's label. */
 const CHART_PX = { height: 122, top: 112 } as const;
 
 const DEPOSITS_SHOWN = 5;
 
-/** ⚠️ Three side by side in the advanced mode: the life cycle below would lengthen the page. */
-const BIRTHS_SPAN = "col-span-12 dash-wide:col-span-7 adv:dash-wide:col-span-3";
+const BIRTHS_SPAN = "col-span-12";
 
-const DEPOSITS_SPAN = "col-span-12 dash-wide:col-span-5";
-
-const LIFE_SPAN = `col-span-12 dash-wide:col-span-4 ${ADVANCED_ONLY.block}`;
+const LIFE_SPAN = `col-span-12 ${ADVANCED_ONLY.block}`;
 
 const LIFE_CLASS = `${CELL_CLASS} ${LIFE_SPAN} min-h-[262px]`;
 
@@ -70,11 +79,19 @@ const LIFE_ROWS = [
 
 const BIRTHS_CLASS = `${CELL_CLASS} ${BIRTHS_SPAN} min-h-[262px]`;
 
-const DEPOSITS_CLASS = `${CELL_CLASS} ${DEPOSITS_SPAN} min-h-[262px]`;
+const BIRTH_TONE: Record<BirthLock, string> = {
+  none: "bg-dash-flow-create",
+  vesting: "bg-dash-lock-vesting",
+  permanent: "bg-dash-lock-permanent",
+  both: "bg-dash-lock-both",
+};
 
 const DEPOSIT_COLUMNS = "grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_auto_auto_auto]";
 
-const BIRTH_TONE = { births: "bg-dash-flow-create" } as const;
+const MEDIAN_COLUMNS = "grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)]";
+
+/** The locks that have medians: a pool born without a lock has none. */
+const MEDIAN_LOCKS = ["vesting", "permanent", "both"] as const;
 
 const PER_SLOT = {
   "1h": "perFiveMinutes",
@@ -107,19 +124,6 @@ export async function PoolsTab({ period, protocol }: TabProps) {
         <Births period={period} protocol={protocol} />
       </Suspense>
       <Suspense
-        key={`deposits-${period}`}
-        fallback={
-          <BlockSkeleton
-            title={t("deposits.title", { period: tPeriod(`short.${period}`) })}
-            span={DEPOSITS_SPAN}
-            minHeight="min-h-[262px]"
-            shape={{ rows: DEPOSITS_SHOWN }}
-          />
-        }
-      >
-        <LargestDeposits period={period} protocol={protocol} />
-      </Suspense>
-      <Suspense
         key={`life-${period}`}
         fallback={
           <BlockSkeleton
@@ -132,121 +136,228 @@ export async function PoolsTab({ period, protocol }: TabProps) {
       >
         <LifeCycle period={period} protocol={protocol} />
       </Suspense>
+      <Suspense
+        key={`creators-${period}`}
+        fallback={
+          <BlockSkeleton
+            title={t("creators.title", { period: tPeriod(`short.${period}`) })}
+            span={CREATORS_SPAN}
+            minHeight="min-h-[262px]"
+            shape={{ rows: CREATORS_SHOWN }}
+          />
+        }
+      >
+        <Creators period={period} protocol={protocol} tones={BIRTH_TONE} />
+      </Suspense>
     </div>
   );
 }
 
+/** The births' chart, then side by side the period's medians and the largest first deposits. */
 async function Births({ period, protocol }: TabProps) {
+  const t = await getTranslations("Dashboard.Protocol.pools.births");
+  const title = t("title");
+
+  const [series, medians] = await Promise.all([
+    fetchPoolCreationsSeries(protocol, period).catch(failureKind),
+    fetchPoolCreationTotals(protocol, period).then((totals) => birthMediansOf(totals.items)).catch(failureKind),
+  ]);
+  const chart = typeof series === "string" ? null : await birthsChart(series, period);
+
+  return (
+    <section aria-label={title} className={BIRTHS_CLASS}>
+      <BlockHeading title={title} info={t("info")}>
+        {chart?.legend}
+      </BlockHeading>
+      {typeof series === "string" ? <BlockFailed kind={series} /> : chart?.body}
+      <div className="mt-5 grid items-start gap-x-8 gap-y-6 dash-wide:grid-cols-2">
+        <MediansTable medians={medians} />
+        <Suspense key={`deposits-${period}`} fallback={<SkeletonRows rows={DEPOSITS_SHOWN} />}>
+          <LargestDeposits period={period} protocol={protocol} />
+        </Suspense>
+      </div>
+    </section>
+  );
+}
+
+/** An API failure as its kind, said in its part's place; any other error goes on. */
+function failureKind(err: unknown): ApiClientErrorKind {
+  if (err instanceof ApiClientError) return err.details.kind;
+  throw err;
+}
+
+type BirthsSeries = Awaited<ReturnType<typeof fetchPoolCreationsSeries>>;
+
+async function birthsChart(series: BirthsSeries, period: Period) {
   const t = await getTranslations("Dashboard.Protocol.pools.births");
   const tVolume = await getTranslations("Dashboard.Overview.volume");
   const tPeriod = await getTranslations("Dashboard.Overview.period");
   const locale = (await getLocale()) as FormatLocale;
-  const title = t("title");
-
-  let series;
-  try {
-    series = await fetchPoolCreationsSeries(protocol, period);
-  } catch (err) {
-    if (err instanceof ApiClientError) {
-      return (
-        <section aria-label={title} className={BIRTHS_CLASS}>
-          <BlockHeading title={title} info={t("info")} />
-          <BlockFailed kind={err.details.kind} />
-        </section>
-      );
-    }
-    throw err;
-  }
 
   const closed = await closedReason(series);
-  const slots = birthSlotsOf(series);
-  const total = birthTotalOf(slots);
-  const max = Math.max(0, ...slots.map((s) => s.value ?? 0));
+  if (closed !== null) {
+    return { legend: null, body: <PeriodNotice reason={closed} /> };
+  }
+
+  let slots;
+  try {
+    slots = birthLockSlotsOf(series);
+  } catch (err) {
+    return { legend: null, body: <BlockFailed kind={failureKind(err)} /> };
+  }
+  const grid = birthSlotsOf(series);
+  const total = birthLockTotalOf(slots);
+  const sumOf = (counts: BirthLockCounts) => BIRTH_LOCKS.reduce((sum, lock) => sum + counts[lock], 0);
+  const max = Math.max(0, ...slots.map((s) => (s === null ? 0 : sumOf(s))));
   const scale = (v: number) => (max > 0 ? (v / max) * CHART_PX.top : 0);
   const daysAgo = (days: number) => (days === 0 ? tVolume("today") : tVolume("daysAgo", { days }));
   const moment = (date: Date) => formatUtcMoment(date, locale) ?? "—";
+  const percent = (ratio: number | null) => (ratio === null ? "—" : formatPercent(String(ratio), locale));
 
-  const detailOf = (when: string, pools: number | null): SplitDetail<"births"> => ({
-    when,
-    total: formatCount(pools),
-    rows: [{ tone: "births", name: t("pools"), value: formatCount(pools), share: "" }],
-  });
+  const detailOf = (when: string, counts: BirthLockCounts | null): SplitDetail<BirthLock> => {
+    const shares = counts === null ? null : birthLockSharesOf(counts);
+    return {
+      when,
+      total: formatCount(counts === null ? null : sumOf(counts)),
+      rows: BIRTH_LOCKS.map((lock) => ({
+        tone: lock,
+        name: t(`locks.${lock}`),
+        value: formatCount(counts === null ? null : counts[lock]),
+        share: shares === null ? "" : percent(shares[lock]),
+      })),
+    };
+  };
 
-  const bars = slots.map((slot, i) => {
+  const bars = grid.map((slot, i) => {
+    const counts = slots[i] ?? null;
     const when =
       !readsClock(period)
-        ? `${daysAgo(daysAgoOf(slots, i))} · ${moment(slot.from)} → ${moment(slot.to)}`
+        ? `${daysAgo(daysAgoOf(grid, i))} · ${moment(slot.from)} → ${moment(slot.to)}`
         : `${hourOf(slot.from)} UTC`;
-    if (slot.value === null) {
+    if (counts === null) {
       return { segments: [], detail: { when, total: t("noValue"), rows: [] } };
     }
-    const height = Math.max(slot.value > 0 ? 1 : 0, Math.round(scale(slot.value)));
+    const height = (v: number) => Math.max(v > 0 ? 1 : 0, Math.round(scale(v)));
     return {
-      segments: height > 0 ? [{ tone: "births" as const, height }] : [],
-      detail: detailOf(when, slot.value),
+      segments: BIRTH_LOCKS.map((lock) => ({ tone: lock, height: height(counts[lock]) })).filter((s) => s.height > 0),
+      detail: detailOf(when, counts),
     };
   });
 
+  const legend = (
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-dash-ink-2">
+      {BIRTH_LOCKS.map((lock) => (
+        <span key={lock}>
+          <span aria-hidden="true" className={`mr-1.5 inline-block h-2.5 w-2.5 align-[-1px] ${BIRTH_TONE[lock]}`} />
+          {t(`locks.${lock}`)}
+        </span>
+      ))}
+    </div>
+  );
+
+  const body = (
+    <>
+      <p className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className={LABEL_CLASS}>{t(PER_SLOT[period])}</span>
+        <span className="font-dash-mono text-[12px] text-dash-ink-2 tabular-nums">
+          {t("total", { total: formatCount(total === null ? null : sumOf(total)) })}
+        </span>
+      </p>
+      <SplitBars
+        bars={bars}
+        period={detailOf(t("periodTotal", { period: tPeriod(`short.${period}`) }), total)}
+        ticks={roundTicks(max)
+          .filter(Number.isInteger)
+          .map((value) => ({
+            bottom: Math.round(scale(value)),
+            label: formatCount(value),
+          }))}
+        axis={axisOf(period, grid, daysAgo)}
+        height={CHART_PX.height}
+        label={t(CHART_LABEL[period])}
+        tones={BIRTH_TONE}
+      />
+    </>
+  );
+
+  return { legend, body };
+}
+
+/** The period's medians by lock: the share of the starting liquidity locked, the vesting time. */
+async function MediansTable({ medians }: { medians: BirthMedians | null | ApiClientErrorKind }) {
+  const t = await getTranslations("Dashboard.Protocol.pools.births");
+  const locale = (await getLocale()) as FormatLocale;
+
+  if (typeof medians === "string") {
+    return <BlockFailed kind={medians} />;
+  }
   return (
-    <section aria-label={title} className={BIRTHS_CLASS}>
-      <BlockHeading title={title} info={t("info")} />
-      {closed !== null ? (
-        <PeriodNotice reason={closed} />
-      ) : (
-        <>
-          <p className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <span className={LABEL_CLASS}>{t(PER_SLOT[period])}</span>
-            <span className="font-dash-mono text-[12px] text-dash-ink-2 tabular-nums">
-              {t("total", { total: formatCount(total) })}
-            </span>
-          </p>
-          <SplitBars
-            bars={bars}
-            period={detailOf(t("periodTotal", { period: tPeriod(`short.${period}`) }), total)}
-            ticks={roundTicks(max)
-              .filter(Number.isInteger)
-              .map((value) => ({
-                bottom: Math.round(scale(value)),
-                label: formatCount(value),
-              }))}
-            axis={axisOf(period, slots, daysAgo)}
-            height={CHART_PX.height}
-            label={t(CHART_LABEL[period])}
-            tones={BIRTH_TONE}
-          />
-        </>
-      )}
-    </section>
+    <div role="table" aria-label={t("medians.tableLabel")}>
+      {/* ⚠️ Each header wraps on its own: the row's `whitespace-nowrap` lays the long ones over each other. */}
+      <div role="row" className={`${HEAD_ROW_CLASS} ${MEDIAN_COLUMNS}`}>
+        <div role="columnheader">{t("medians.lock")}</div>
+        <div role="columnheader" className="text-right whitespace-normal">
+          {t("medians.share")}
+        </div>
+        <div role="columnheader" className="text-right whitespace-normal">
+          {t("medians.duration")}
+        </div>
+      </div>
+      {MEDIAN_LOCKS.map((lock) => {
+        const median = medians === null ? null : medians[lock];
+        return (
+          <div key={lock} role="row" className={`${ROW_CLASS} ${MEDIAN_COLUMNS}`}>
+            <div role="cell" className="text-dash-ink">
+              <span aria-hidden="true" className={`mr-1.5 inline-block h-2.5 w-2.5 align-[-1px] ${BIRTH_TONE[lock]}`} />
+              {t(`locks.${lock}`)}
+            </div>
+            <div role="cell" className={`${NUM_CLASS} text-dash-ink`}>
+              {median === null || median.share === null ? "—" : formatPercent(median.share, locale)}
+            </div>
+            <div role="cell" className={`${NUM_CLASS} text-dash-ink`}>
+              {formatDuration(median?.vestingSeconds ?? null, locale)}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
 async function LargestDeposits({ period, protocol }: TabProps) {
   const t = await getTranslations("Dashboard.Protocol.pools.deposits");
   const tPeriod = await getTranslations("Dashboard.Overview.period");
+  const tShell = await getTranslations("Dashboard.shell");
   const locale = (await getLocale()) as FormatLocale;
   const title = t("title", { period: tPeriod(`short.${period}`) });
+
+  const heading = (
+    <span className="mb-2 flex min-h-6 items-center gap-1.5">
+      <span className={LABEL_CLASS}>{title}</span>
+      <InfoPopover label={tShell("metricInfo")} iconSize={14}>
+        {t("info")}
+      </InfoPopover>
+    </span>
+  );
 
   let creations;
   try {
     creations = await fetchLargestLiquidityMoves(protocol, period, DEPOSITS_SHOWN, "create");
   } catch (err) {
-    if (err instanceof ApiClientError) {
-      return (
-        <section aria-label={title} className={DEPOSITS_CLASS}>
-          <BlockHeading title={title} info={t("info")} />
-          <BlockFailed kind={err.details.kind} />
-        </section>
-      );
-    }
-    throw err;
+    return (
+      <div aria-label={title} role="group">
+        {heading}
+        <BlockFailed kind={failureKind(err)} />
+      </div>
+    );
   }
 
   const closed = await closedReason(creations);
   const now = new Date();
 
   return (
-    <section aria-label={title} className={DEPOSITS_CLASS}>
-      <BlockHeading title={title} info={t("info")} />
+    <div aria-label={title} role="group">
+      {heading}
       {closed !== null ? (
         <PeriodNotice reason={closed} />
       ) : creations.items.length === 0 ? (
@@ -288,7 +399,7 @@ async function LargestDeposits({ period, protocol }: TabProps) {
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }
 

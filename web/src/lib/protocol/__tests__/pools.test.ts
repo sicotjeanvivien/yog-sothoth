@@ -1,11 +1,35 @@
 import { describe, expect, it } from "vitest";
 
 import { seriesOf } from "@/lib/overview/__tests__/series";
-import { birthSlotsOf, birthTotalOf, firstDepositOf, lifeCountOf, lockKey } from "../pools";
+import {
+  birthLockSharesOf,
+  birthLockSlotsOf,
+  birthLockTotalOf,
+  birthMediansOf,
+  birthSlotsOf,
+  firstDepositOf,
+  lifeCountOf,
+  lockKey,
+  type BirthLockCounts,
+} from "../pools";
 
 const AS_OF = "2026-10-25T03:00:00Z";
 
 const hour = (h: number) => new Date(Date.parse(AS_OF) - (24 - h) * 3_600_000).toISOString();
+
+/** A DAMM v2 bar of `h`, its pools those of its locks. */
+const bornAt = (h: number, counts: BirthLockCounts) => ({
+  from: hour(h),
+  pools: counts.none + counts.vesting + counts.permanent + counts.both,
+  meteoraDammV2: {
+    locks: {
+      none: { pools: counts.none },
+      vesting: { pools: counts.vesting, medianLockedShare: null, medianVestingSeconds: null },
+      permanent: { pools: counts.permanent, medianLockedShare: null },
+      both: { pools: counts.both, medianLockedShare: null, medianVestingSeconds: null },
+    },
+  },
+});
 
 describe("birthSlotsOf", () => {
   // Mutation: the response's step not read.
@@ -28,16 +52,88 @@ describe("birthSlotsOf", () => {
   });
 });
 
-describe("birthTotalOf", () => {
-  // Mutation: the total started at zero — a period nothing measured read as one without birth.
-  it("sums the slots, and is nothing without any bar", () => {
-    const slots = birthSlotsOf(seriesOf("1h", AS_OF, [
-      { from: hour(22), pools: 3 },
-      { from: hour(23), pools: 4 },
+describe("birthLockSlotsOf", () => {
+  // Mutation: a slot without a bar read as zero births of each lock.
+  it("carries each hour's births by lock, and nothing where no bar is", () => {
+    const slots = birthLockSlotsOf(seriesOf("1h", AS_OF, [
+      bornAt(22, { none: 2, vesting: 1, permanent: 0, both: 0 }),
+      bornAt(23, { none: 0, vesting: 0, permanent: 3, both: 1 }),
     ]));
 
-    expect(birthTotalOf(slots)).toBe(7);
-    expect(birthTotalOf(birthSlotsOf(seriesOf("1h", AS_OF, [])))).toBeNull();
+    expect(slots).toHaveLength(24);
+    expect(slots.slice(21)).toEqual([
+      null,
+      { none: 2, vesting: 1, permanent: 0, both: 0 },
+      { none: 0, vesting: 0, permanent: 3, both: 1 },
+    ]);
+  });
+
+  // Mutation: a bar without its locks drawn unsplit, or as no birth.
+  it("refuses a bar without its locks", () => {
+    const series = seriesOf("1h", AS_OF, [{ from: hour(23), pools: 2 }]);
+
+    expect(() => birthLockSlotsOf(series)).toThrow(
+      expect.objectContaining({ details: expect.objectContaining({ kind: "validation" }) }),
+    );
+  });
+});
+
+describe("birthLockTotalOf", () => {
+  // Mutation: the total started at zero — a period nothing measured read as one without birth;
+  // or one lock summed into another.
+  it("sums each lock over the slots, and is nothing without any bar", () => {
+    const total = birthLockTotalOf([
+      { none: 2, vesting: 1, permanent: 0, both: 0 },
+      null,
+      { none: 5, vesting: 0, permanent: 3, both: 1 },
+    ]);
+
+    expect(total).toEqual({ none: 7, vesting: 1, permanent: 3, both: 1 });
+    expect(birthLockTotalOf([null, null])).toBeNull();
+  });
+});
+
+describe("birthLockSharesOf", () => {
+  // Mutation: a share over one lock's count, or a period without birth read as 0 %.
+  it("divides each lock by the births counted, and has none without a birth", () => {
+    expect(birthLockSharesOf({ none: 6, vesting: 2, permanent: 1, both: 1 })).toEqual({
+      none: 0.6,
+      vesting: 0.2,
+      permanent: 0.1,
+      both: 0.1,
+    });
+    expect(birthLockSharesOf({ none: 0, vesting: 0, permanent: 0, both: 0 })).toEqual({
+      none: null,
+      vesting: null,
+      permanent: null,
+      both: null,
+    });
+  });
+});
+
+describe("birthMediansOf", () => {
+  const locks = {
+    none: { pools: 9 },
+    vesting: { pools: 2, medianLockedShare: "0.11", medianVestingSeconds: "86401" },
+    permanent: { pools: 1, medianLockedShare: "0.3" },
+    both: { pools: 1, medianLockedShare: "0.41", medianVestingSeconds: "2592000" },
+  };
+
+  // Mutation: the vesting's and the both's medians exchanged, or a permanent lock given a time.
+  it("carries each lock's medians under its name, the permanent without a time", () => {
+    expect(birthMediansOf([{ meteoraDammV2: { locks } }])).toEqual({
+      vesting: { share: "0.11", vestingSeconds: "86401" },
+      permanent: { share: "0.3", vestingSeconds: null },
+      both: { share: "0.41", vestingSeconds: "2592000" },
+    });
+  });
+
+  // Mutation: a window without a row read as medians of nothing, or a row without its locks so.
+  it("is nothing while the window holds no row, and refuses a row without its locks", () => {
+    expect(birthMediansOf([])).toBeNull();
+    expect(() => birthMediansOf([{}])).toThrow(
+      expect.objectContaining({ details: expect.objectContaining({ kind: "validation" }) }),
+    );
   });
 });
 

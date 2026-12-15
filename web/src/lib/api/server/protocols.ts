@@ -33,6 +33,7 @@ import {
   zGetTvlTotalsResponse,
   zGetWindowsResponse,
   zListProtocolLiquidityMovesResponse,
+  zListProtocolPoolCreationsByCreatorResponse,
   zListProtocolRotationRunsResponse,
   zListProtocolsResponse,
   zListProtocolTvlByTokenQuery,
@@ -170,6 +171,16 @@ export const fetchPositionFirstDepositTotals = cache(
       `/api/protocols/${protocol}/position-first-deposits/totals`,
       { window },
       zGetProtocolPositionFirstDepositTotalsResponse,
+    ),
+);
+
+/** The first page of the protocol's creators over the window, the most pools first. */
+export const fetchPoolCreationsByCreator = cache(
+  (protocol: ProtocolResponse, window: Period, limit: number) =>
+    apiGet(
+      `/api/protocols/${protocol}/pool-creations/by-creator`,
+      { window, limit: String(limit) },
+      zListProtocolPoolCreationsByCreatorResponse,
     ),
 );
 

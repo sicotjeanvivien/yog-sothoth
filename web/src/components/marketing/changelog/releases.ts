@@ -34,7 +34,7 @@ export const RELEASES: readonly Release[] = [
   {
     version: "v0.15.0",
     date: "2026-12-14",
-    summary: "The API says which DAMM v2 pools are born with their liquidity locked, and who creates them.",
+    summary: "The API and the DAMM v2 page say which DAMM v2 pools are born with their liquidity locked, and who creates them.",
     sections: [
       {
         kind: "features",
@@ -42,6 +42,10 @@ export const RELEASES: readonly Release[] = [
           {
             text: "/api/pool-creations/totals and /series: a DAMM v2 row adds meteoraDammV2.locks, its pools by the lock their creation transaction put on their starting liquidity (none, vesting, permanent, both), with the median share locked and the median vesting time; /api/protocols/{protocol}/pool-creations/by-creator ranks the creators. Written by yog-analytic into analytic_pool_births (migration 060), kept 31 days, filled back over the last 31 days.",
             technical: true,
+          },
+          {
+            text: "The Pools tab of the DAMM v2 page splits the pools born by the lock put at birth (none, vesting, permanent, both), with the median share of starting liquidity locked and the median vesting duration over the period, and adds a Most active creators block: the five addresses that created the most pools, their pools split by lock.",
+            technical: false,
           },
         ],
       },
