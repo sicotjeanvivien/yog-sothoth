@@ -137,17 +137,22 @@ export async function BlockSkeleton({
           <span className={`${BAR} mt-[66px] h-20 ${ADVANCED_ONLY.block}`} />
         </>
       ) : (
-        Array.from({ length: shape.rows }, (_, i) => (
-          <span
-            key={i}
-            className={`${BAR} my-[13px] h-3.5 adv:my-2.5`}
-            style={{ width: `${[92, 78, 88, 70, 84][i % 5]}%` }}
-          />
-        ))
+        <SkeletonRows rows={shape.rows} />
       )}
       <span className="sr-only">{t("loading")}</span>
     </section>
   );
+}
+
+/** Rows as bars, waiting for a table. */
+export function SkeletonRows({ rows }: { rows: number }) {
+  return Array.from({ length: rows }, (_, i) => (
+    <span
+      key={i}
+      className={`${BAR} my-[13px] h-3.5 adv:my-2.5`}
+      style={{ width: `${[92, 78, 88, 70, 84][i % 5]}%` }}
+    />
+  ));
 }
 
 /** The label of a failed KPI and its retry, under its "—". */

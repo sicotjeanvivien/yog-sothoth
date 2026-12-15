@@ -345,7 +345,7 @@
       "pools": {
         "births": {
           "title": "Les pools qui naissent",
-          "info": "Les pools créées pendant la période choisie, par barre : une naissance est l'instruction initialize_pool, qui crée la pool et y dépose sa première liquidité.",
+          "info": "Les pools créées pendant la période choisie, par barre : une naissance est l'instruction initialize_pool, qui crée la pool et y dépose sa première liquidité. Sur DAMM v2, chaque barre est découpée par le verrou que la transaction de naissance pose sur une position : aucun, vesting, permanent, ou les deux.",
           "perFiveMinutes": "Naissances par 5 min",
           "perHour": "Naissances par heure",
           "perSixHours": "Naissances par tranche de 6 h",
@@ -356,8 +356,28 @@
           "chartLabelSixHours": "Naissances de pools par tranche de 6 heures sur 7 jours",
           "chartLabelDaily": "Naissances de pools par jour sur 30 jours",
           "periodTotal": "Total sur {period}",
+          "noValue": "Aucune naissance mesurée",
+          "locks": {
+            "none": "aucun",
+            "vesting": "vesting",
+            "permanent": "permanent",
+            "both": "les deux"
+          },
+          "medians": {
+            "tableLabel": "Part médiane de la liquidité de départ et durée médiane du vesting sur la période",
+            "lock": "Verrou",
+            "share": "Part médiane de la liquidité de départ",
+            "duration": "Durée médiane du vesting"
+          }
+        },
+        "creators": {
+          "title": "Créateurs les plus actifs · {period}",
+          "info": "Les adresses qui ont créé le plus de pools pendant la période ; à égalité, l'ordre de l'adresse. La barre découpe leurs pools par le verrou posé à la naissance : aucun, vesting, permanent, ou les deux.",
+          "tableLabel": "Créateurs les plus actifs sur la période choisie",
+          "creator": "Créateur",
           "pools": "Pools nées",
-          "noValue": "Aucune naissance mesurée"
+          "locks": "Verrous",
+          "empty": "Aucune naissance sur la période."
         },
         "deposits": {
           "title": "Plus gros dépôts initiaux · {period}",
