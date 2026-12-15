@@ -73,7 +73,20 @@ describe("birthLockSlotsOf", () => {
     const series = seriesOf("1h", AS_OF, [{ from: hour(23), pools: 2 }]);
 
     expect(() => birthLockSlotsOf(series)).toThrow(
-      expect.objectContaining({ details: expect.objectContaining({ kind: "validation" }) }),
+      expect.objectContaining({
+        details: { kind: "validation", issues: [expect.stringContaining("without meteoraDammV2")] },
+      }),
+    );
+  });
+
+  // Mutation: a bar whose locks fall short of its pools drawn short — births lost without a word.
+  it("refuses a bar whose locks do not add up to its pools", () => {
+    const short = { ...bornAt(23, { none: 0, vesting: 0, permanent: 0, both: 0 }), pools: 3 };
+
+    expect(() => birthLockSlotsOf(seriesOf("1h", AS_OF, [short]))).toThrow(
+      expect.objectContaining({
+        details: { kind: "validation", issues: [expect.stringContaining("do not add up")] },
+      }),
     );
   });
 });

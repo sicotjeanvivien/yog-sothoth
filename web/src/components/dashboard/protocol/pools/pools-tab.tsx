@@ -158,9 +158,9 @@ async function Births({ period, protocol }: TabProps) {
   const t = await getTranslations("Dashboard.Protocol.pools.births");
   const title = t("title");
 
-  const [series, medians] = await Promise.all([
+  const [series, totals] = await Promise.all([
     fetchPoolCreationsSeries(protocol, period).catch(failureKind),
-    fetchPoolCreationTotals(protocol, period).then((totals) => birthMediansOf(totals.items)).catch(failureKind),
+    fetchPoolCreationTotals(protocol, period).catch(failureKind),
   ]);
   const chart = typeof series === "string" ? null : await birthsChart(series, period);
 
@@ -171,7 +171,7 @@ async function Births({ period, protocol }: TabProps) {
       </BlockHeading>
       {typeof series === "string" ? <BlockFailed kind={series} /> : chart?.body}
       <div className="mt-5 grid items-start gap-x-8 gap-y-6 dash-wide:grid-cols-2">
-        <MediansTable medians={medians} />
+        <MediansTable totals={totals} />
         <Suspense key={`deposits-${period}`} fallback={<SkeletonRows rows={DEPOSITS_SHOWN} />}>
           <LargestDeposits period={period} protocol={protocol} />
         </Suspense>
@@ -187,6 +187,8 @@ function failureKind(err: unknown): ApiClientErrorKind {
 }
 
 type BirthsSeries = Awaited<ReturnType<typeof fetchPoolCreationsSeries>>;
+
+type BirthsTotals = Awaited<ReturnType<typeof fetchPoolCreationTotals>>;
 
 async function birthsChart(series: BirthsSeries, period: Period) {
   const t = await getTranslations("Dashboard.Protocol.pools.births");
@@ -284,12 +286,22 @@ async function birthsChart(series: BirthsSeries, period: Period) {
 }
 
 /** The period's medians by lock: the share of the starting liquidity locked, the vesting time. */
-async function MediansTable({ medians }: { medians: BirthMedians | null | ApiClientErrorKind }) {
+async function MediansTable({ totals }: { totals: BirthsTotals | ApiClientErrorKind }) {
   const t = await getTranslations("Dashboard.Protocol.pools.births");
   const locale = (await getLocale()) as FormatLocale;
 
-  if (typeof medians === "string") {
-    return <BlockFailed kind={medians} />;
+  if (typeof totals === "string") {
+    return <BlockFailed kind={totals} />;
+  }
+  const closed = await closedReason(totals);
+  if (closed !== null) {
+    return <PeriodNotice reason={closed} />;
+  }
+  let medians: BirthMedians | null;
+  try {
+    medians = birthMediansOf(totals.items);
+  } catch (err) {
+    return <BlockFailed kind={failureKind(err)} />;
   }
   return (
     <div role="table" aria-label={t("medians.tableLabel")}>

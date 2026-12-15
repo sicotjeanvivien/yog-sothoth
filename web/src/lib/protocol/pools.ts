@@ -32,10 +32,10 @@ export function birthSlotsOf(series: Series<BirthBar>): Slot[] {
 
 /**
  * Each slot's births by lock, `null` where no bar is.
- * @throws ApiClientError (validation) on a bar without its locks: every DAMM v2 bar carries them.
+ * @throws ApiClientError (validation) on a bar without its locks, or whose locks do not add up to it.
  */
 export function birthLockSlotsOf(series: Series<BirthBar & LockedRow>): (BirthLockCounts | null)[] {
-  const byStart = new Map(series.items.map((bar) => [Date.parse(bar.from), countsOf(locksOf(bar))]));
+  const byStart = new Map(series.items.map((bar) => [Date.parse(bar.from), lockedBarOf(bar)]));
   return birthSlotsOf(series).map((slot) =>
     slot.value === null ? null : (byStart.get(slot.from.getTime()) ?? null),
   );
@@ -89,6 +89,14 @@ export function birthMediansOf(items: readonly LockedRow[]): BirthMedians | null
     permanent: { share: locks.permanent.medianLockedShare, vestingSeconds: null },
     both: { share: locks.both.medianLockedShare, vestingSeconds: locks.both.medianVestingSeconds },
   };
+}
+
+function lockedBarOf(bar: BirthBar & LockedRow): BirthLockCounts {
+  const counts = countsOf(locksOf(bar));
+  if (BIRTH_LOCKS.reduce((sum, lock) => sum + counts[lock], 0) !== bar.pools) {
+    throw ApiClientError.validation([`the DAMM v2 pool-creations bar at ${bar.from}: its locks do not add up to its pools`]);
+  }
+  return counts;
 }
 
 function locksOf(row: LockedRow): PoolBirthLocksResponse {
