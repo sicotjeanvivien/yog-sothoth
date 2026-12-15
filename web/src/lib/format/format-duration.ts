@@ -12,7 +12,7 @@ const UNITS: Record<FormatLocale, Record<"hour" | "day" | "month" | "year", stri
   en: { hour: "h", day: "d", month: "mo", year: "yr" },
 };
 
-/** `"86401"` → `"24 h"`; `null` or a string that does not parse → "—". */
+/** `"86401"` → `"24 h"`; under an hour but not zero → `"1 h"`; `null` or a string that does not parse → "—". */
 export function formatDuration(seconds: string | null, locale: FormatLocale): string {
   const value = seconds === null ? Number.NaN : Number(seconds);
   if (!Number.isFinite(value)) {
@@ -26,5 +26,6 @@ export function formatDuration(seconds: string | null, locale: FormatLocale): st
         : value < 2 * YEAR
           ? [value / MONTH, "month" as const]
           : [value / YEAR, "year" as const];
-  return `${Math.round(amount)} ${UNITS[locale][unit]}`;
+  const rounded = Math.round(amount);
+  return `${value > 0 && rounded === 0 ? 1 : rounded} ${UNITS[locale][unit]}`;
 }

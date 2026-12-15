@@ -22,6 +22,13 @@ describe("formatDuration", () => {
     expect(formatDuration("86401", "fr")).toBe("24 h");
   });
 
+  // Mutation: the floor removed — a vesting of minutes said to last nothing.
+  it("says a duration under an hour 1 h, and none 0 h", () => {
+    expect(formatDuration("1200", "fr")).toBe("1 h");
+    expect(formatDuration("1", "en")).toBe("1 h");
+    expect(formatDuration("0", "fr")).toBe("0 h");
+  });
+
   // Mutation: one locale's units used for both.
   it("speaks each locale's units", () => {
     expect([HOUR, DAY * 3, DAY * 90, YEAR * 3].map((s) => formatDuration(String(s), "en"))).toEqual([
