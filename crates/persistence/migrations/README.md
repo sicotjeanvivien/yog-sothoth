@@ -422,7 +422,7 @@ rather than as a nullability condition — §12, on the genesis event table:
 these stored bytes."* The blob is still captured, and still undecoded; what is no
 longer true is that anything is derived from it. Nothing reads it back. What schedules
 that first read is the **NULL itself**: `list_unresolved` proposes any pool with
-a NULL property column. `needs_refresh` (§2) is the other half — it schedules
+a NULL registry column. `needs_refresh` (§2) is the other half — it schedules
 a *re*-read after an event that invalidates a resolved value, since a pool that
 already resolved would otherwise never be proposed again.
 

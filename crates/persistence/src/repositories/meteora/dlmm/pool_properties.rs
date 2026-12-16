@@ -30,26 +30,14 @@ impl PoolAccountResolver for PgMeteoraDlmmPoolPropertiesRepository {
         Protocol::MeteoraDlmm
     }
 
-    /// Pools never resolved (a NULL column) or flagged `needs_refresh`, oldest first.
-    /// `bin_step` stands for the satellite: its columns come from one read, NULL together
-    /// or not at all. The flag is lowered by the registry write, which the caller issues last.
+    /// Pools whose registry is not filled or flagged `needs_refresh`, oldest first.
+    /// The satellite is not read: `fee_bps` is written only after it, by the registry write that
+    /// also lowers the flag.
     async fn list_unresolved(&self, limit: i64) -> RepositoryResult<Vec<Pubkey>> {
-        let rows = sqlx::query!(
-            r#"
-            SELECT p.pool_address
-            FROM pools p
-            LEFT JOIN meteora_dlmm_pool_properties props
-                   ON props.pool_address = p.pool_address
-            WHERE p.protocol = $2
-              AND (p.needs_refresh
-                OR p.token_a_mint IS NULL OR p.token_b_mint IS NULL OR p.fee_bps IS NULL
-                OR props.pool_address IS NULL
-                OR props.bin_step     IS NULL)
-            ORDER BY p.first_seen_at
-            LIMIT $1
-            "#,
+        let rows = sqlx::query_file!(
+            "src/repositories/meteora/dlmm/pool_properties/unresolved_pools.sql",
             limit,
-            // ⚠️ Required: a pool of another protocol has no satellite row, forever.
+            // ⚠️ Required: a pool of another protocol may keep a NULL registry column, forever.
             Protocol::MeteoraDlmm.as_str(),
         )
         .fetch_all(&self.pool)

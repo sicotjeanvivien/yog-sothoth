@@ -327,16 +327,18 @@ async fn a_pool_read_without_its_range_leaves_the_queue(pool: PgPool) {
     );
 }
 
-/// Mutation: the fee-shape condition dropped from the predicate.
+/// The path a column added to the satellite takes back into the queue: its migration
+/// raises the flag. Mutation: `needs_refresh` dropped from the predicate.
 #[sqlx::test]
-async fn a_pool_resolved_without_a_fee_shape_is_proposed_again(pool: PgPool) {
+async fn a_pool_flagged_for_a_refresh_is_proposed_again(pool: PgPool) {
     seed_pool(&pool, pk(1), Protocol::MeteoraDammV2, 1).await;
     let repo = PgMeteoraDammV2PoolPropertiesRepository::new(pool.clone());
 
-    // Everything resolved but the fee shape.
+    // Everything resolved but the fee shape, and the flag raised.
     sqlx::query(
         r#"
-        UPDATE pools SET token_a_mint = $2, token_b_mint = $3, fee_bps = 25
+        UPDATE pools SET token_a_mint = $2, token_b_mint = $3, fee_bps = 25,
+                         needs_refresh = TRUE
         WHERE pool_address = $1
         "#,
     )
@@ -363,8 +365,67 @@ async fn a_pool_resolved_without_a_fee_shape_is_proposed_again(pool: PgPool) {
     assert_eq!(
         unresolved,
         vec![pk(1)],
-        "a pool with no fee shape must be re-proposed so it can be back-filled"
+        "a flagged pool must be re-proposed so its satellite can be back-filled"
     );
+}
+
+/// The plan of a queue read, with sequential scans priced out: a small table would hide the index.
+async fn plan_of_queue(pool: &PgPool, explain: &'static str, protocol: Protocol) -> String {
+    let mut conn = pool.acquire().await.expect("acquire failed");
+    sqlx::query("SET enable_seqscan = off")
+        .execute(&mut *conn)
+        .await
+        .expect("SET failed");
+    let plan: Vec<String> = sqlx::query_scalar(explain)
+        .bind(100_i64)
+        .bind(protocol.as_str())
+        .fetch_all(&mut *conn)
+        .await
+        .expect("EXPLAIN failed");
+    plan.join("\n")
+}
+
+/// Mutation: a column added to the read's filter and not to the index's predicate, or the
+/// satellite joined back.
+#[sqlx::test]
+async fn the_damm_v2_queue_reads_pools_through_its_index(pool: PgPool) {
+    let plan = plan_of_queue(
+        &pool,
+        concat!(
+            "EXPLAIN ",
+            include_str!(
+                "../src/repositories/meteora/damm_v2/pool_properties/unresolved_pools.sql"
+            )
+        ),
+        Protocol::MeteoraDammV2,
+    )
+    .await;
+
+    assert!(
+        plan.contains("pools_unresolved_by_protocol_first_seen"),
+        "{plan}"
+    );
+    assert!(!plan.contains("_pool_properties"), "{plan}");
+}
+
+/// Mutation: as for the cp-amm queue.
+#[sqlx::test]
+async fn the_dlmm_queue_reads_pools_through_its_index(pool: PgPool) {
+    let plan = plan_of_queue(
+        &pool,
+        concat!(
+            "EXPLAIN ",
+            include_str!("../src/repositories/meteora/dlmm/pool_properties/unresolved_pools.sql")
+        ),
+        Protocol::MeteoraDlmm,
+    )
+    .await;
+
+    assert!(
+        plan.contains("pools_unresolved_by_protocol_first_seen"),
+        "{plan}"
+    );
+    assert!(!plan.contains("_pool_properties"), "{plan}");
 }
 
 /// Mutation: `EXCLUDED` instead of `COALESCE` on `base_fee_kind`, which would erase a
