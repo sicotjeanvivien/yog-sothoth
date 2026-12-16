@@ -1102,3 +1102,67 @@ fn damm_v2_half(properties: PoolAccountProperties) -> MeteoraDammV2PoolAccountPr
         other => panic!("expected cp-amm properties, got {other:?}"),
     }
 }
+
+/// Mutation: a condition of either `NOT EXISTS` dropped, or the registry condition dropped.
+#[sqlx::test(migrations = false)]
+async fn the_migration_flags_the_pools_only_their_satellite_kept_queued(pool: PgPool) {
+    let migrator = sqlx::migrate!("./migrations");
+    migrator.run_to(60, &pool).await.unwrap();
+
+    let pools = [
+        (pk(1), Protocol::MeteoraDammV2, true),
+        (pk(2), Protocol::MeteoraDammV2, true),
+        (pk(3), Protocol::MeteoraDammV2, true),
+        (pk(4), Protocol::MeteoraDlmm, true),
+        (pk(5), Protocol::MeteoraDlmm, true),
+        (pk(6), Protocol::MeteoraDammV2, false),
+    ];
+    for (seq, (addr, protocol, registry_filled)) in pools.iter().enumerate() {
+        seed_pool(&pool, *addr, *protocol, seq as i64 + 1).await;
+        if *registry_filled {
+            sqlx::query(
+                "UPDATE pools SET token_a_mint = $2, token_b_mint = $3, fee_bps = 25
+                 WHERE pool_address = $1",
+            )
+            .bind(addr.to_string())
+            .bind(pk(10).to_string())
+            .bind(pk(11).to_string())
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+    }
+    // pk(1) has no satellite; pk(2) lacks `has_dynamic_fee`; pk(3) is complete.
+    sqlx::query(
+        "INSERT INTO meteora_damm_v2_pool_properties
+             (pool_address, protocol_fee_percent, referral_fee_percent, has_dynamic_fee)
+         VALUES ($1, 20, 20, NULL), ($2, 20, 20, false)",
+    )
+    .bind(pk(2).to_string())
+    .bind(pk(3).to_string())
+    .execute(&pool)
+    .await
+    .unwrap();
+    // pk(4) has no satellite; pk(5) lacks `bin_step`.
+    sqlx::query(
+        "INSERT INTO meteora_dlmm_pool_properties (pool_address, bin_step) VALUES ($1, NULL)",
+    )
+    .bind(pk(5).to_string())
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    migrator.run(&pool).await.unwrap();
+
+    let flagged: Vec<String> = sqlx::query_scalar(
+        "SELECT pool_address FROM pools WHERE needs_refresh ORDER BY first_seen_at",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        flagged,
+        [pk(1), pk(2), pk(4), pk(5)].map(|p| p.to_string()).to_vec(),
+        "only a pool with its registry filled and its satellite missing or incomplete is flagged"
+    );
+}

@@ -928,7 +928,8 @@ for the next read.
 registry column or `needs_refresh`, through the partial index `pools_unresolved_by_protocol_first_seen`,
 whose predicate is their filter word for word — `tests/pool_properties.rs` reads both plans. The
 satellite stays out: `fee_bps` is written only after a satellite write succeeds, and a migration
-that adds a satellite column raises `needs_refresh`.
+that adds a satellite column raises `needs_refresh`. 061 flags, once, any pool only its satellite
+still kept queued.
 
 **A fee curve the satellite cannot hold, on write and on read.** The six curve columns are
 written or dropped as a unit: a `u64` past `BIGINT` stores the curve NULL and `set_pool_account`
