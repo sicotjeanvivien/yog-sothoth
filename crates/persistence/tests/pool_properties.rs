@@ -327,16 +327,18 @@ async fn a_pool_read_without_its_range_leaves_the_queue(pool: PgPool) {
     );
 }
 
-/// Mutation: the fee-shape condition dropped from the predicate.
+/// The path a column added to the satellite takes back into the queue: its migration
+/// raises the flag. Mutation: `needs_refresh` dropped from the predicate.
 #[sqlx::test]
-async fn a_pool_resolved_without_a_fee_shape_is_proposed_again(pool: PgPool) {
+async fn a_pool_flagged_for_a_refresh_is_proposed_again(pool: PgPool) {
     seed_pool(&pool, pk(1), Protocol::MeteoraDammV2, 1).await;
     let repo = PgMeteoraDammV2PoolPropertiesRepository::new(pool.clone());
 
-    // Everything resolved but the fee shape.
+    // Everything resolved but the fee shape, and the flag raised.
     sqlx::query(
         r#"
-        UPDATE pools SET token_a_mint = $2, token_b_mint = $3, fee_bps = 25
+        UPDATE pools SET token_a_mint = $2, token_b_mint = $3, fee_bps = 25,
+                         needs_refresh = TRUE
         WHERE pool_address = $1
         "#,
     )
@@ -363,8 +365,67 @@ async fn a_pool_resolved_without_a_fee_shape_is_proposed_again(pool: PgPool) {
     assert_eq!(
         unresolved,
         vec![pk(1)],
-        "a pool with no fee shape must be re-proposed so it can be back-filled"
+        "a flagged pool must be re-proposed so its satellite can be back-filled"
     );
+}
+
+/// The plan of a queue read, with sequential scans priced out: a small table would hide the index.
+async fn plan_of_queue(pool: &PgPool, explain: &'static str, protocol: Protocol) -> String {
+    let mut conn = pool.acquire().await.expect("acquire failed");
+    sqlx::query("SET enable_seqscan = off")
+        .execute(&mut *conn)
+        .await
+        .expect("SET failed");
+    let plan: Vec<String> = sqlx::query_scalar(explain)
+        .bind(100_i64)
+        .bind(protocol.as_str())
+        .fetch_all(&mut *conn)
+        .await
+        .expect("EXPLAIN failed");
+    plan.join("\n")
+}
+
+/// Mutation: a column added to the read's filter and not to the index's predicate, or the
+/// satellite joined back.
+#[sqlx::test]
+async fn the_damm_v2_queue_reads_pools_through_its_index(pool: PgPool) {
+    let plan = plan_of_queue(
+        &pool,
+        concat!(
+            "EXPLAIN ",
+            include_str!(
+                "../src/repositories/meteora/damm_v2/pool_properties/unresolved_pools.sql"
+            )
+        ),
+        Protocol::MeteoraDammV2,
+    )
+    .await;
+
+    assert!(
+        plan.contains("pools_unresolved_by_protocol_first_seen"),
+        "{plan}"
+    );
+    assert!(!plan.contains("_pool_properties"), "{plan}");
+}
+
+/// Mutation: as for the cp-amm queue.
+#[sqlx::test]
+async fn the_dlmm_queue_reads_pools_through_its_index(pool: PgPool) {
+    let plan = plan_of_queue(
+        &pool,
+        concat!(
+            "EXPLAIN ",
+            include_str!("../src/repositories/meteora/dlmm/pool_properties/unresolved_pools.sql")
+        ),
+        Protocol::MeteoraDlmm,
+    )
+    .await;
+
+    assert!(
+        plan.contains("pools_unresolved_by_protocol_first_seen"),
+        "{plan}"
+    );
+    assert!(!plan.contains("_pool_properties"), "{plan}");
 }
 
 /// Mutation: `EXCLUDED` instead of `COALESCE` on `base_fee_kind`, which would erase a
@@ -1040,4 +1101,68 @@ fn damm_v2_half(properties: PoolAccountProperties) -> MeteoraDammV2PoolAccountPr
         PoolAccountProperties::MeteoraDammV2(props) => props,
         other => panic!("expected cp-amm properties, got {other:?}"),
     }
+}
+
+/// Mutation: a condition of either `NOT EXISTS` dropped, or the registry condition dropped.
+#[sqlx::test(migrations = false)]
+async fn the_migration_flags_the_pools_only_their_satellite_kept_queued(pool: PgPool) {
+    let migrator = sqlx::migrate!("./migrations");
+    migrator.run_to(60, &pool).await.unwrap();
+
+    let pools = [
+        (pk(1), Protocol::MeteoraDammV2, true),
+        (pk(2), Protocol::MeteoraDammV2, true),
+        (pk(3), Protocol::MeteoraDammV2, true),
+        (pk(4), Protocol::MeteoraDlmm, true),
+        (pk(5), Protocol::MeteoraDlmm, true),
+        (pk(6), Protocol::MeteoraDammV2, false),
+    ];
+    for (seq, (addr, protocol, registry_filled)) in pools.iter().enumerate() {
+        seed_pool(&pool, *addr, *protocol, seq as i64 + 1).await;
+        if *registry_filled {
+            sqlx::query(
+                "UPDATE pools SET token_a_mint = $2, token_b_mint = $3, fee_bps = 25
+                 WHERE pool_address = $1",
+            )
+            .bind(addr.to_string())
+            .bind(pk(10).to_string())
+            .bind(pk(11).to_string())
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+    }
+    // pk(1) has no satellite; pk(2) lacks `has_dynamic_fee`; pk(3) is complete.
+    sqlx::query(
+        "INSERT INTO meteora_damm_v2_pool_properties
+             (pool_address, protocol_fee_percent, referral_fee_percent, has_dynamic_fee)
+         VALUES ($1, 20, 20, NULL), ($2, 20, 20, false)",
+    )
+    .bind(pk(2).to_string())
+    .bind(pk(3).to_string())
+    .execute(&pool)
+    .await
+    .unwrap();
+    // pk(4) has no satellite; pk(5) lacks `bin_step`.
+    sqlx::query(
+        "INSERT INTO meteora_dlmm_pool_properties (pool_address, bin_step) VALUES ($1, NULL)",
+    )
+    .bind(pk(5).to_string())
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    migrator.run(&pool).await.unwrap();
+
+    let flagged: Vec<String> = sqlx::query_scalar(
+        "SELECT pool_address FROM pools WHERE needs_refresh ORDER BY first_seen_at",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        flagged,
+        [pk(1), pk(2), pk(4), pk(5)].map(|p| p.to_string()).to_vec(),
+        "only a pool with its registry filled and its satellite missing or incomplete is flagged"
+    );
 }

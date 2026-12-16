@@ -229,14 +229,20 @@ decoded at this boundary and never reaches `core`, which stays free of it.
   untouched.
 
   ⚠️ The cost of that genericity falls on the resolver: each one's
-  `list_unresolved` **must** filter on its own protocol. A per-protocol satellite
-  table does not scope the query by itself, because "has no satellite row yet" is
-  one of the conditions that makes a pool a candidate — and that is permanently
-  true of every pool of every *other* protocol. Get it wrong and the queue
-  proposes pools this resolver can never store, so they never leave it, and with
-  `ORDER BY first_seen_at` and a capped batch they pile up at the head and starve
-  enrichment for everything behind them. Covered in both directions by
-  `persistence/tests/pool_properties.rs`.
+  `list_unresolved` **must** filter on its own protocol. The queue reads `pools`
+  alone — a NULL registry column or `needs_refresh` — and a pool of a protocol
+  this resolver cannot read keeps its registry NULL for as long as nothing else
+  resolves it. Get it wrong and the queue proposes pools this resolver can never
+  store, so they never leave it, and with `ORDER BY first_seen_at` and a capped
+  batch they pile up at the head and starve enrichment for everything behind
+  them. Covered in both directions by `persistence/tests/pool_properties.rs`.
+
+  The queue does not read the satellite, which the write order makes safe: the
+  satellite first, the registry last, so `fee_bps` is never set over a failed
+  satellite write; a migration that adds a satellite column raises
+  `needs_refresh`. The partial index `pools_unresolved_by_protocol_first_seen`
+  (061) carries the filter, so a pass costs the pools still to resolve, not
+  every pool.
 
   **Nothing it loses goes unseen**: a rejected account or one of another
   protocol (the pool stays queued) and an account written without a field each

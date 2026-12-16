@@ -66,35 +66,14 @@ impl PoolAccountResolver for PgMeteoraDammV2PoolPropertiesRepository {
         Protocol::MeteoraDammV2
     }
 
-    /// Pools never resolved (a NULL column), then those flagged `needs_refresh`; oldest first in each.
-    /// The flag is lowered by the registry write, which the caller issues last.
+    /// Pools whose registry is not filled, then those flagged `needs_refresh`; oldest first in each.
+    /// The satellite is not read: `fee_bps` is written only after it, by the registry write that
+    /// also lowers the flag.
     async fn list_unresolved(&self, limit: i64) -> RepositoryResult<Vec<Pubkey>> {
-        // ⚠️ Not `base_fee_kind` nor the range columns: NULL for an account that cannot give them,
-        // they would requeue the pool every cycle and starve the batch. `has_dynamic_fee` always decodes.
-        let rows = sqlx::query!(
-            r#"
-            SELECT p.pool_address
-            FROM pools p
-            LEFT JOIN meteora_damm_v2_pool_properties props
-                   ON props.pool_address = p.pool_address
-            WHERE p.protocol = $2
-              AND (p.needs_refresh
-                OR p.token_a_mint IS NULL OR p.token_b_mint IS NULL OR p.fee_bps IS NULL
-                OR props.pool_address           IS NULL
-                OR props.protocol_fee_percent   IS NULL
-                OR props.referral_fee_percent   IS NULL
-                OR props.has_dynamic_fee        IS NULL)
-            -- ⚠️ Never-resolved first: a refresh of every pool (056) must not starve the newborn ones.
-            ORDER BY (p.token_a_mint IS NULL OR p.token_b_mint IS NULL OR p.fee_bps IS NULL
-                      OR props.pool_address         IS NULL
-                      OR props.protocol_fee_percent IS NULL
-                      OR props.referral_fee_percent IS NULL
-                      OR props.has_dynamic_fee      IS NULL) DESC,
-                     p.first_seen_at
-            LIMIT $1
-            "#,
+        let rows = sqlx::query_file!(
+            "src/repositories/meteora/damm_v2/pool_properties/unresolved_pools.sql",
             limit,
-            // ⚠️ Required: a pool of another protocol has no satellite row, forever.
+            // ⚠️ Required: a pool of another protocol may keep a NULL registry column, forever.
             Protocol::MeteoraDammV2.as_str(),
         )
         .fetch_all(&self.pool)

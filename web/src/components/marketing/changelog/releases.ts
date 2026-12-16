@@ -34,7 +34,7 @@ export const RELEASES: readonly Release[] = [
   {
     version: "v0.15.0",
     date: "2026-12-14",
-    summary: "The API and the DAMM v2 page say which DAMM v2 pools are born with their liquidity locked, and who creates them.",
+    summary: "The API and the DAMM v2 page say which DAMM v2 pools are born with their liquidity locked, and who creates them; yog-context no longer reads every pool to find the few it must resolve.",
     sections: [
       {
         kind: "features",
@@ -46,6 +46,15 @@ export const RELEASES: readonly Release[] = [
           {
             text: "The Pools tab of the DAMM v2 page splits the pools born by the lock put at birth (none, vesting, permanent, both), with the median share of starting liquidity locked and the median vesting duration over the period, and adds a Most active creators block: the five addresses that created the most pools, their pools split by lock.",
             technical: false,
+          },
+        ],
+      },
+      {
+        kind: "fixes",
+        items: [
+          {
+            text: "yog-context finds the DAMM v2 and DLMM pools to resolve from the pools table alone, through a partial index (migration 061): the read no longer scans every pool every 10 seconds.",
+            technical: true,
           },
         ],
       },
