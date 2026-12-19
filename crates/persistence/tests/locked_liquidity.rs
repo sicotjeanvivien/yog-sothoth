@@ -1,5 +1,5 @@
-//! The DAMM v2 locked liquidity (057): cp-amm's amounts of L, the vesting schedule, the permanent
-//! total, and the reading `yog-analytic` writes after the TVL.
+//! The DAMM v2 locked liquidity (057, 062): cp-amm's amounts of L, the vesting schedule, the
+//! permanent total, and the reading `yog-analytic` writes after the TVL.
 
 use chrono::{DateTime, Duration, DurationRound, Utc};
 use sqlx::PgPool;
@@ -1035,4 +1035,24 @@ async fn one_position_releasing_twice_at_once_is_one_row(pool: PgPool) {
         since.0.map(|t| t.to_rfc3339()),
         Some("2026-10-01T00:00:00+00:00".to_string())
     );
+}
+
+/// The function carries the two settings that make it read its tables whole.
+/// Mutation: either setting dropped from 062.
+#[sqlx::test]
+async fn the_locked_liquidity_reads_its_tables_in_bulk(pool: PgPool) {
+    let settings: Option<Vec<String>> = sqlx::query_scalar(
+        "SELECT proconfig FROM pg_proc
+          WHERE oid = 'yog_damm_v2_pool_locked_liquidity(timestamptz)'::regprocedure",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let settings = settings.unwrap_or_default();
+    for setting in ["enable_nestloop=off", "enable_mergejoin=off"] {
+        assert!(
+            settings.iter().any(|s| s == setting),
+            "{setting} missing from {settings:?}"
+        );
+    }
 }
