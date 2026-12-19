@@ -56,6 +56,10 @@ export const RELEASES: readonly Release[] = [
             text: "yog-context finds the DAMM v2 and DLMM pools to resolve from the pools table alone, through a partial index (migration 061): the read no longer scans every pool every 10 seconds.",
             technical: true,
           },
+          {
+            text: "yog-analytic computes the DAMM v2 locked liquidity by reading its tables in bulk (migration 062): about 15 seconds instead of 100, under the 2-minute limit that left hours without it.",
+            technical: true,
+          },
         ],
       },
     ],

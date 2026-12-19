@@ -945,7 +945,13 @@ curve only — and every DAMM v2 pool flagged once more. `yog_damm_v2_liquidity_
 concentrated amounts of L; `yog_damm_v2_pool_locked_liquidity(at)` gives, per pool holding locked
 liquidity, its permanent and vesting L and what one L is worth on each side. Both run as their caller:
 `yog_analytic` holds SELECT on what they read. `analytic_protocol_tvl` gains the locked figures;
-`analytic_tvl_by_token` and `analytic_vesting_unlocks` keep the last reading only.
+`analytic_tvl_by_token` and `analytic_vesting_unlocks` keep the last reading only. The function reads its
+tables whole and joins them by hash (062: `enable_nestloop` and `enable_mergejoin` off, set on the
+function): the planner expects far fewer locked pools than it finds, and fetched each one from every
+table past the reading's `statement_timeout`. Its cost grows with `pools`, no longer with the locked
+pools alone. A function carrying settings is never inlined: its caller's `EXPLAIN` shows a Function
+Scan, and its own plan shows only through `auto_explain` (`log_nested_statements`). ⚠️ A `CREATE OR
+REPLACE FUNCTION` that does not repeat both settings drops them; `tests/locked_liquidity.rs` then fails.
 
 **The first vesting observed (058).** `analytic_protocol_tvl.vesting_covered_since`, written with each locked
 reading: the vestings locked before it are out of reach, and `tvl` says so. Read by `PgProtocolTvlRepository`,
