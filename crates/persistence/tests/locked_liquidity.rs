@@ -1036,3 +1036,23 @@ async fn one_position_releasing_twice_at_once_is_one_row(pool: PgPool) {
         Some("2026-10-01T00:00:00+00:00".to_string())
     );
 }
+
+/// The function carries the two settings that make it read its tables whole.
+/// Mutation: either setting dropped from 062.
+#[sqlx::test]
+async fn the_locked_liquidity_reads_its_tables_in_bulk(pool: PgPool) {
+    let settings: Option<Vec<String>> = sqlx::query_scalar(
+        "SELECT proconfig FROM pg_proc
+          WHERE oid = 'yog_damm_v2_pool_locked_liquidity(timestamptz)'::regprocedure",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let settings = settings.unwrap_or_default();
+    for setting in ["enable_nestloop=off", "enable_mergejoin=off"] {
+        assert!(
+            settings.iter().any(|s| s == setting),
+            "{setting} missing from {settings:?}"
+        );
+    }
+}
