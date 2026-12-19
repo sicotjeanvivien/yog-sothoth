@@ -1,5 +1,5 @@
-//! The DAMM v2 locked liquidity (057): cp-amm's amounts of L, the vesting schedule, the permanent
-//! total, and the reading `yog-analytic` writes after the TVL.
+//! The DAMM v2 locked liquidity (057, 062): cp-amm's amounts of L, the vesting schedule, the
+//! permanent total, and the reading `yog-analytic` writes after the TVL.
 
 use chrono::{DateTime, Duration, DurationRound, Utc};
 use sqlx::PgPool;
