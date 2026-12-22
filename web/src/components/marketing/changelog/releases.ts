@@ -33,7 +33,7 @@ export type Release = {
 export const RELEASES: readonly Release[] = [
   {
     version: "v0.15.0",
-    date: "2026-12-14",
+    date: "2026-12-22",
     summary: "The API and the DAMM v2 page say which DAMM v2 pools are born with their liquidity locked, and who creates them; yog-context no longer reads every pool to find the few it must resolve.",
     sections: [
       {
