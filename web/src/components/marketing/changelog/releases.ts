@@ -32,6 +32,22 @@ export type Release = {
 /** Newest first — the order the page renders. */
 export const RELEASES: readonly Release[] = [
   {
+    version: "v0.15.1",
+    date: "2026-12-29",
+    summary: "The dependencies are updated, and the backend is built with Rust 1.101.0.",
+    sections: [
+      {
+        kind: "fixes",
+        items: [
+          {
+            text: "Rust 1.101.0 and the dependencies' updates.",
+            technical: true,
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "v0.15.0",
     date: "2026-12-22",
     summary: "The API and the DAMM v2 page say which DAMM v2 pools are born with their liquidity locked, and who creates them; yog-context no longer reads every pool to find the few it must resolve.",
